@@ -112,6 +112,21 @@ func main() {
 	fp.Add(amd64.SignatureProbe("cpuidSignature"))
 	writeFile("cpu_amd64.s", fp.String())
 
+	// The test-only reader of Z16..Z31 (highz_amd64.go): the tests assert that a
+	// kernel which writes the high ZMM registers zeroes them before it returns,
+	// as VZEROUPPER does not (go-asmgen#56; go-fft/fft#193). It runs only on a
+	// CPU with AVX-512F, which its caller checks.
+	hz := emit.NewFile("amd64")
+	hb := amd64.NewFunc("ReadHighZ", amd64.Layout([]string{"out"}, []amd64.Type{amd64.Ptr}, nil, nil), 0)
+	hb.Raw("MOVQ out+0(FP), AX")
+	for r := 16; r < 32; r++ {
+		hb.Raw("VMOVUPD Z%d, %d(AX)", r, (r-16)*64)
+	}
+	hb.Raw("VZEROUPPER")
+	hb.Ret()
+	hz.Add(hb.Func())
+	writeFile("highz_amd64.s", hz.String())
+
 	// The float32 pass kernels.
 	f := emit.NewFile("amd64")
 	for _, r := range []int{2, 3, 4, 5, 8} {
