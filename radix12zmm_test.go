@@ -12,7 +12,7 @@ import (
 // that pass to the 512-bit prototype kernel (and without, as the control).
 func TestRadix12ZMMAccuracy(t *testing.T) {
 	forceFMA(t)
-	for _, n := range []int{144, 288, 720, 1440, 1920, 2160, 4320} {
+	for _, n := range []int{144, 288, 720, 1080, 1440, 1920, 2160, 4320} {
 		p := NewPlanWith(n, Options{FMA: true})
 		mid := false
 		if p.sk != nil {
@@ -51,7 +51,7 @@ func TestRadix12ZMMAccuracy(t *testing.T) {
 // BenchmarkR12Plan (exp/r12-zmm) is the whole default plan, for A/B runs of
 // GOFFT_R12ZMM unset against =1 in fresh processes (ppdrv/r12cmp -whole).
 func BenchmarkR12Plan(b *testing.B) {
-	for _, n := range []int{1000, 1920, 2160} {
+	for _, n := range []int{1000, 1080, 1440, 1920, 2160} {
 		b.Run(fmt.Sprintf("n=%d", n), func(b *testing.B) {
 			p := NewPlan(n)
 			in := accComplexF64(n, 1)

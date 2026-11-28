@@ -194,6 +194,40 @@ func StockhamSplitTwiddlesFor(mode uint8, r, ido, l1 int, root []complex128) (fw
 	return clSplitTwiddles256(r, ido, l1, root)
 }
 
+// ZMMExpModes (exp/r12-zmm) rewrites a plan's split modes for the radix-8
+// passes. GOFFT_R12ZMM=2: a radix-8 pass with ido >= 4 that ran a 256-bit
+// split kernel (the end of a run, splitIn, or a run of one, splitNone) runs
+// interleaved instead, on the 512-bit radix-8 pass; the pass before it, if
+// it was in the run, now writes interleaved (splitBoth becomes splitIn,
+// splitOut becomes splitNone). GOFFT_R12ZMM=3: a run of one with ido a
+// multiple of eight takes the 512-bit split kernel (same layout and twiddle
+// order as the 512-bit split plans). The slice is changed in place.
+func ZMMExpModes(r, ido []int, modes []uint8) []uint8 {
+	if !useRadix12ZMM {
+		return modes
+	}
+	for k := range modes {
+		if r[k] != 8 || ido[k] < 4 {
+			continue
+		}
+		switch {
+		case zmmVariant == "3" && modes[k] == splitNone && intelSplitPass512(r[k], ido[k]):
+			modes[k] = intelSplit512Base + splitNone
+		case zmmVariant == "2" && (modes[k] == splitIn || modes[k] == splitNone):
+			if modes[k] == splitIn && k > 0 {
+				switch modes[k-1] {
+				case splitBoth:
+					modes[k-1] = splitIn
+				case splitOut:
+					modes[k-1] = splitNone
+				}
+			}
+			modes[k] = 0
+		}
+	}
+	return modes
+}
+
 // clSplitTwiddles256 is the 256-bit layout's StockhamSplitTwiddles.
 func clSplitTwiddles256(r, ido, l1 int, root []complex128) (fwd, conj []complex128) {
 	n := len(root)

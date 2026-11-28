@@ -97,6 +97,11 @@ func skPass16AVX2FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 //go:noescape
 func skPass12AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
+// skPass10AVX512FMA is the radix-10 twin (prototype, exp/r12-zmm).
+//
+//go:noescape
+func skPass10AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
+
 //go:noescape
 func skPass12AVX2FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 

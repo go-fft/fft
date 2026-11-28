@@ -36,22 +36,32 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 		return true
 	}
 	_ = tw[skTwLen(r, ido)-1]
-	if r == 12 && ido >= 4 && useRadix12ZMM {
-		k512 := &sk512Fwd[0][0]
-		if inverse {
-			k512 = &sk512Inv[0][0]
+	if ido >= 4 && useRadix12ZMM {
+		if fn := skPassZMMExp[r]; fn != nil && (r != 8 || zmmVariant == "2") {
+			k512 := &sk512Fwd[0][0]
+			if inverse {
+				k512 = &sk512Inv[0][0]
+			}
+			fn(&cc[0], &ch[0], &tw[0], k512, ido, l1)
+			return true
 		}
-		skPass12AVX512FMA(&cc[0], &ch[0], &tw[0], k512, ido, l1)
-		return true
 	}
 	stockhamPassFMAKernel(r, w)(&cc[0], &ch[0], &tw[0], k, ido, l1)
 	return true
 }
 
-// useRadix12ZMM routes the FMA radix-12 middle pass (ido >= 4) to the
-// prototype 512-bit kernel. Experiment exp/r12-zmm only: set by the
+// skPassZMMExp are the 512-bit FMA middle-pass kernels of the experiment.
+var skPassZMMExp = [21]skPassFn{8: skPass8AVX512FMA, 10: skPass10AVX512FMA, 12: skPass12AVX512FMA}
+
+// useRadix12ZMM routes the FMA radix-8, -10 and -12 middle passes (ido >= 4)
+// to the prototype 512-bit kernels. Experiment exp/r12-zmm only: set by the
 // environment variable GOFFT_R12ZMM=1, and only where AVX-512F and DQ run.
-var useRadix12ZMM = os.Getenv("GOFFT_R12ZMM") == "1" && supportsAVX512F() && supportsAVX512DQ()
+var useRadix12ZMM = zmmVariant != "" && supportsAVX512F() && supportsAVX512DQ()
+
+// zmmVariant is GOFFT_R12ZMM: "1" the radix-10 and -12 passes, "2" and the
+// radix-8 passes on the interleaved 512-bit kernel, "3" the radix-8 run of one
+// on the 512-bit split kernel instead (see ZMMExpModes).
+var zmmVariant = os.Getenv("GOFFT_R12ZMM")
 
 // stockhamPassFMAKernel returns the FMA twin of the radix-r pass kernel of a
 // width stockhamWidth chose; a pure function, tested for both widths on any

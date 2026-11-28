@@ -54,6 +54,9 @@ func StockhamSplitTwiddles(r, ido, l1 int, root []complex128) (fwd, conj []compl
 
 // StockhamSplitTwiddlesFor is StockhamSplitTwiddles: here one layout serves
 // every split mode.
+// ZMMExpMode is the identity off amd64 (exp/r12-zmm).
+func ZMMExpModes(r, ido []int, modes []uint8) []uint8 { return modes }
+
 func StockhamSplitTwiddlesFor(mode uint8, r, ido, l1 int, root []complex128) (fwd, conj []complex128) {
 	return StockhamSplitTwiddles(r, ido, l1, root)
 }

@@ -172,6 +172,16 @@ func newSKPlanFactorsOpt(n int, factors []int, fma bool) *skPlan {
 	case len(p.stages)%2 == 1:
 		size *= 2 // the in-place ping-pong (see run)
 	}
+	if fma { // exp/r12-zmm: the radix-8 passes of a Zen 4 plan at 512 bits
+		zm := make([]uint8, len(p.stages))
+		for k := range p.stages {
+			zm[k] = p.stages[k].split
+		}
+		zm = kernels.ZMMExpModes(rs, idos, zm)
+		for k := range p.stages {
+			p.stages[k].split = zm[k]
+		}
+	}
 	// A split pass reads its twiddles in the split layout's order.
 	for k := range p.stages {
 		if st := &p.stages[k]; st.split != 0 {
