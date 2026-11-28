@@ -34,8 +34,30 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 		return true
 	}
 	_ = tw[skTwLen(r, ido)-1]
+	if fn := zmmMidKernel(r, ido, UseStockhamAVX512, AMDZen4); fn != nil {
+		k512, _, _ := stockhamKernels(r, 512, inverse)
+		fn(&cc[0], &ch[0], &tw[0], k512, ido, l1)
+		return true
+	}
 	stockhamPassFMAKernel(r, w)(&cc[0], &ch[0], &tw[0], k, ido, l1)
 	return true
+}
+
+// zmmMidKernel returns the 512-bit FMA kernel of a radix-10 or radix-12
+// twiddled pass (ido >= 4) on a Zen 4, nil for any other pass or CPU. These
+// kernels run four points per ZMM register around the AVX2 kernels' own
+// butterflies, so their bits are the AVX2 FMA kernels' (TestZMMMidMatchesAVX2);
+// they do not spill, where the YMM radix-12 kernel spills eight values per
+// point group. Measured on a Ryzen 9 7950X, one pass against its AVX2 twin:
+// 0.76x (radix 10, 1080 points), 0.79x (radix 12, 1920), 0.80x (radix 12,
+// 2160); whole plans -8.6 %, -6.4 %, -4.5 %. Gated to Zen 4: it was measured
+// nowhere else (go-fft/fft#162 gates its other 512-bit kernels the same way).
+// A pure function, tested on any machine.
+func zmmMidKernel(r, ido int, avx512, zen4 bool) skPassFn {
+	if !avx512 || !zen4 || ido < 4 || r >= len(skPassZMMMid) {
+		return nil
+	}
+	return skPassZMMMid[r]
 }
 
 // stockhamPassFMAKernel returns the FMA twin of the radix-r pass kernel of a
