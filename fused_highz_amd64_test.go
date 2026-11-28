@@ -2,6 +2,11 @@ package fft
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/go-fft/fft/internal/kernels"
@@ -56,12 +61,28 @@ func TestFusedKernelsZeroHighZ(t *testing.T) {
 	}
 
 	for _, k := range ks {
+		if !fusedFileUsesHighZ(t, k.name) {
+			// A kernel that never writes Z16..Z31 would pass vacuously; the
+			// generator test below checks that none of them is zeroed for nothing.
+			continue
+		}
 		for _, inv := range []bool{false, true} {
-			if !k.run(inv) {
+			var z [16][8]uint64
+			ok := func() bool {
+				// The kernel and the read must run on one thread: Z16..Z31 are
+				// per-thread state, and a goroutine moved in between would read
+				// another thread's registers.
+				runtime.LockOSThread()
+				defer runtime.UnlockOSThread()
+				if !k.run(inv) {
+					return false
+				}
+				kernels.ReadHighZ(&z)
+				return true
+			}()
+			if !ok {
 				t.Fatalf("%s inverse=%v: the kernel refused with its gate on", k.name, inv)
 			}
-			var z [16][8]uint64
-			kernels.ReadHighZ(&z)
 			dirty := 0
 			for _, row := range z {
 				for _, w := range row {
@@ -74,5 +95,74 @@ func TestFusedKernelsZeroHighZ(t *testing.T) {
 				t.Errorf("%s inverse=%v: %d of the 128 words of Z16..Z31 are not zero after the kernel returned", k.name, inv, dirty)
 			}
 		}
+	}
+}
+
+// highRegRef matches an X, Y or Z register numbered 16..31; zeroZ is the
+// instruction the generator emits to clean one.
+var (
+	highRegRef = regexp.MustCompile(`\b[XYZ](1[6-9]|2[0-9]|3[01])\b`)
+	zeroZ      = regexp.MustCompile(`^\s*VPXORQ (Z(?:1[6-9]|2[0-9]|3[01])), (Z\d+), (Z\d+)\s*$`)
+)
+
+// fusedHighZ reads one generated fused kernel file and returns how many lines
+// touch Z16..Z31 other than by zeroing them, how many zeroing lines there
+// are, and how many VZEROUPPER (one per successful exit) it holds.
+func fusedHighZ(t *testing.T, file string) (uses, zeros, exits int) {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("internal", "kernels", file))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range strings.Split(string(b), "\n") {
+		switch {
+		case zeroZ.MatchString(l):
+			zeros++
+		case highRegRef.MatchString(l):
+			uses++
+		}
+		if strings.TrimSpace(l) == "VZEROUPPER" {
+			exits++
+		}
+	}
+	return uses, zeros, exits
+}
+
+// fusedFileUsesHighZ reports whether the assembly of the named kernel (or of
+// the file that holds it) touches Z16..Z31 at all.
+func fusedFileUsesHighZ(t *testing.T, name string) bool {
+	t.Helper()
+	uses, _, _ := fusedHighZ(t, name+"_amd64.s")
+	return uses > 0
+}
+
+// TestFusedGeneratorZeroesHighZOnlyWhereUsed: the generator decides from the
+// registers it emitted. A file that uses Z16..Z31 zeroes all sixteen before
+// every VZEROUPPER; a file that never does (fusedS64) has no zeroing at all,
+// and so is unchanged byte for byte from before the fix.
+func TestFusedGeneratorZeroesHighZOnlyWhereUsed(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("internal", "kernels", "fused*_amd64.s"))
+	if err != nil || len(files) < 11 {
+		t.Fatalf("found %d fused kernel files (err %v), want at least 11", len(files), err)
+	}
+	sawUnused := false
+	for _, f := range files {
+		file := filepath.Base(f)
+		uses, zeros, exits := fusedHighZ(t, file)
+		if exits == 0 {
+			t.Errorf("%s has no VZEROUPPER", file)
+		}
+		switch {
+		case uses > 0 && zeros != 16*exits:
+			t.Errorf("%s uses Z16..Z31 (%d lines) with %d VZEROUPPER: %d zeroing lines, want %d", file, uses, exits, zeros, 16*exits)
+		case uses == 0 && zeros != 0:
+			t.Errorf("%s never uses Z16..Z31 but has %d zeroing lines", file, zeros)
+		}
+		if uses == 0 {
+			sawUnused = true
+		}
+	}
+	if !sawUnused {
+		t.Error("no fused kernel is free of Z16..Z31 any more: the not-used branch of the generator is untested")
 	}
 }

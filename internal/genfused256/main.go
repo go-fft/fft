@@ -37,6 +37,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -1147,7 +1148,21 @@ func declFileC64Other(cfgs []c64Cfg) []byte {
 
 var out strings.Builder
 
-func emit(f string, a ...any) { fmt.Fprintf(&out, "\t"+f+"\n", a...) }
+func emit(f string, a ...any) {
+	l := fmt.Sprintf("\t"+f+"\n", a...)
+	if highReg.MatchString(l) {
+		usesHigh = true
+	}
+	out.WriteString(l)
+}
+
+// highReg matches an X, Y or Z register numbered 16..31 in an emitted line.
+var highReg = regexp.MustCompile(`\b[XYZ](1[6-9]|2[0-9]|3[01])\b`)
+
+// usesHigh records that the code emitted since the last exit touches one of the
+// registers 16..31, so that only the kernels that dirty them pay for zeroing
+// them (the decision comes from the emitted text, not from a list).
+var usesHigh bool
 
 // body emits one direction's transform ending with the success return.
 func body(inverse, rewrite bool) {
@@ -1165,9 +1180,13 @@ func body(inverse, rewrite bool) {
 // does not clean them, and a kernel that leaves them dirty slows the code that
 // runs next in the process (go-asmgen#56; go-fft/fft#193 measured it on Zen 4).
 func zeroHighZ() {
+	if !usesHigh {
+		return
+	}
 	for r := 16; r < 32; r++ {
 		emit("VPXORQ Z%d, Z%d, Z%d", r, r, r)
 	}
+	usesHigh = false
 }
 
 // prologue loads the arguments and aligns the frame, then branches on inv.
