@@ -867,6 +867,7 @@ func entryBig(c bigCfg) {
 		emit("ADDQ $64, DI")
 		emit("DECQ R10")
 		emit("JNZ %sloop2", name)
+		zeroHighZ()
 		emit("VZEROUPPER")
 		emit("MOVB $1, ok+32(FP)")
 		emit("RET")
@@ -1084,6 +1085,7 @@ func entryC64(c c64Cfg) {
 		emit("ADDQ $64, DI")
 		emit("DECQ R10")
 		emit("JNZ %sloop2", name)
+		zeroHighZ()
 		emit("VZEROUPPER")
 		emit("MOVB $1, ok+32(FP)")
 		emit("RET")
@@ -1153,9 +1155,19 @@ func body(inverse, rewrite bool) {
 	for _, l := range lower(rewrite) {
 		emit("%s", l)
 	}
+	zeroHighZ()
 	emit("VZEROUPPER")
 	emit("MOVB $1, ok+32(FP)")
 	emit("RET")
+}
+
+// zeroHighZ zeroes Z16..Z31 before the VZEROUPPER that follows: VZEROUPPER
+// does not clean them, and a kernel that leaves them dirty slows the code that
+// runs next in the process (go-asmgen#56; go-fft/fft#193 measured it on Zen 4).
+func zeroHighZ() {
+	for r := 16; r < 32; r++ {
+		emit("VPXORQ Z%d, Z%d, Z%d", r, r, r)
+	}
 }
 
 // prologue loads the arguments and aligns the frame, then branches on inv.
