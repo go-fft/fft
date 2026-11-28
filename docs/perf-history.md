@@ -764,8 +764,13 @@ One pass against its AVX2 twin (`BenchmarkZMMMidPass`): 341.9 ns against 470.2
 against 828.7 (0.79, radix 12, 2,160). Whole plans (`Plan.FFT`): 1,080 1.322
 to 1.174 µs (-11.2 %), 1,920 2.032 to 1.878 (-7.6 %), 2,160 2.567 to 2.392
 (-6.8 %); `Plan.IFFT` 1,080 -9.2 %, 1,920 -7.1 %, 2,160 -6.4 %; 1,000 and 1,440
-unchanged (p = 0.27 and 0.31). Error against the double-double oracle, forward
-and inverse, 1,080 to 4,320 points: 0.13 to 0.16 of the c2c bound (1.5).
+unchanged (p = 0.27 and 0.31). Error against the double-double oracle
+(`TestZMMMidAccuracy`, forward and inverse, two seeds, n = 144, 288, 720, 1,080,
+1,440, 1,920, 2,160, 4,320, on the Ryzen 9 7950X with the 512-bit kernels
+running): 0.126 to 0.162 of the c2c bound (1.5), 0.127 to 0.148 for 1,080 to
+4,320 points. The same test on the AVX2 path (another host, a reviewer's run)
+read 0.156 to 0.176 for 1,080 to 4,320 and up to 0.199 for 144 and 288; all
+are far under the bound.
 
 A first build lost 1.3 to 1.9 % on a 1,440-point plan that ran after one of these
 in the same process (p < 0.001; flat alone, after an AVX2-only plan, or after

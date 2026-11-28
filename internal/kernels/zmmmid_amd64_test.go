@@ -175,7 +175,14 @@ func TestZMMMidMatchesAVX2(t *testing.T) {
 					cc := stridedSignal(n)
 					// guard cells on both sides of each output: a write past
 					// [0, n) (the 512-bit tails) shows as a changed canary.
-					canary := complex(math.Float64frombits(0x7ff8dead0000beef), math.Float64frombits(0xfff8c0de0000f00d))
+					// The canary is a finite, distinctive pattern compared by
+					// bits: sameC treats every NaN as equal, so a NaN canary
+					// would hide a NaN written past the output.
+					canary := complex(math.Float64frombits(0x3ff1dead0000beef), math.Float64frombits(0xbff2c0de0000f00d))
+					sameBits := func(a, b complex128) bool {
+						return math.Float64bits(real(a)) == math.Float64bits(real(b)) &&
+							math.Float64bits(imag(a)) == math.Float64bits(imag(b))
+					}
 					const guard = 8
 					wantB, gotB := make([]complex128, n+2*guard), make([]complex128, n+2*guard)
 					for i := range wantB {
@@ -191,7 +198,7 @@ func TestZMMMidMatchesAVX2(t *testing.T) {
 					}
 					for i := 0; i < guard; i++ {
 						for _, j := range []int{i, guard + n + i} {
-							if !sameC(gotB[j], canary) || !sameC(wantB[j], canary) {
+							if !sameBits(gotB[j], canary) || !sameBits(wantB[j], canary) {
 								t.Fatalf("r=%d ido=%d l1=%d inverse=%v: guard cell %d written (512-bit %v, AVX2 %v)", r, ido, l1, inverse, j, gotB[j], wantB[j])
 							}
 						}
