@@ -95,6 +95,9 @@ func skPass8AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 func skPass16AVX2FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape
+func skPass12AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
+
+//go:noescape
 func skPass12AVX2FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape

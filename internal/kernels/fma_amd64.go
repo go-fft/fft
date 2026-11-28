@@ -1,5 +1,7 @@
 package kernels
 
+import "os"
+
 // The entry points the fft package calls for the passes of an FMA plan
 // (Round 41). Each mirrors its default counterpart (StockhamPass,
 // StockhamPassLayout, StockhamBatchPass, StockhamStrided) check for check and
@@ -34,9 +36,22 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 		return true
 	}
 	_ = tw[skTwLen(r, ido)-1]
+	if r == 12 && ido >= 4 && useRadix12ZMM {
+		k512 := &sk512Fwd[0][0]
+		if inverse {
+			k512 = &sk512Inv[0][0]
+		}
+		skPass12AVX512FMA(&cc[0], &ch[0], &tw[0], k512, ido, l1)
+		return true
+	}
 	stockhamPassFMAKernel(r, w)(&cc[0], &ch[0], &tw[0], k, ido, l1)
 	return true
 }
+
+// useRadix12ZMM routes the FMA radix-12 middle pass (ido >= 4) to the
+// prototype 512-bit kernel. Experiment exp/r12-zmm only: set by the
+// environment variable GOFFT_R12ZMM=1, and only where AVX-512F and DQ run.
+var useRadix12ZMM = os.Getenv("GOFFT_R12ZMM") == "1" && supportsAVX512F() && supportsAVX512DQ()
 
 // stockhamPassFMAKernel returns the FMA twin of the radix-r pass kernel of a
 // width stockhamWidth chose; a pure function, tested for both widths on any
