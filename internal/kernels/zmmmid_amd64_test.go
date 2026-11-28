@@ -1,6 +1,7 @@
 package kernels
 
 import (
+	"fmt"
 	"math"
 	"math/cmplx"
 	"reflect"
@@ -110,6 +111,45 @@ func TestZMMMidRouting(t *testing.T) {
 	}
 }
 
+// TestInterposeZMMMid: the seam reports each 512-bit middle call (radix, ido,
+// l1), still runs the kernel behind it, and restores the table on request.
+func TestInterposeZMMMid(t *testing.T) {
+	defer func(a2, a512, z4 bool, zmm [21]skPassFn) {
+		UseStockhamAVX2, UseStockhamAVX512, AMDZen4, skPassZMMMid = a2, a512, z4, zmm
+	}(UseStockhamAVX2, UseStockhamAVX512, AMDZen4, skPassZMMMid)
+	UseStockhamAVX512, AMDZen4 = true, true
+	UseStockhamAVX2 = true
+
+	var inner, outer [][3]int
+	for _, r := range []int{10, 12} {
+		skPassZMMMid[r] = func(cc, ch, tw *complex128, k *float64, ido, l1 int) {
+			inner = append(inner, [3]int{r, ido, l1})
+		}
+	}
+	restore := InterposeZMMMid(func(r, ido, l1 int) { outer = append(outer, [3]int{r, ido, l1}) })
+	for _, c := range [][3]int{{12, 20, 8}, {10, 12, 9}} {
+		r, ido, l1 := c[0], c[1], c[2]
+		buf := make([]complex128, r*ido*l1)
+		StockhamPassFMA(r, ido, l1, buf, buf, make([]complex128, skTwLen(r, ido)), false, false)
+	}
+	want := [][3]int{{12, 20, 8}, {10, 12, 9}}
+	if fmt.Sprint(inner) != fmt.Sprint(want) || fmt.Sprint(outer) != fmt.Sprint(want) {
+		t.Errorf("kernels saw %v, recorder saw %v, want both %v", inner, outer, want)
+	}
+	restore()
+	for r := range skPassZMMMid {
+		if (skPassZMMMid[r] != nil) != (r == 10 || r == 12) {
+			t.Errorf("restore: entry %d wrong", r)
+		}
+	}
+	inner = nil
+	buf := make([]complex128, 12*20*8)
+	StockhamPassFMA(12, 20, 8, buf, buf, make([]complex128, skTwLen(12, 20)), false, false)
+	if len(inner) != 1 || len(outer) != 2 {
+		t.Errorf("after restore: kernel ran %d times, recorder grew to %d", len(inner), len(outer))
+	}
+}
+
 // TestZMMMidMatchesAVX2: the 512-bit radix-10 and -12 FMA passes give the AVX2
 // FMA passes' bits, signed zeros, infinities and NaN included, for every
 // ido >= 4 (the multiples of four, the 2-point and 1-point tails and their
@@ -133,12 +173,27 @@ func TestZMMMidMatchesAVX2(t *testing.T) {
 						tw, k256, k512 = conj, &skInv[0][0], &sk512Inv[0][0]
 					}
 					cc := stridedSignal(n)
-					want, got := make([]complex128, n), make([]complex128, n)
+					// guard cells on both sides of each output: a write past
+					// [0, n) (the 512-bit tails) shows as a changed canary.
+					canary := complex(math.Float64frombits(0x7ff8dead0000beef), math.Float64frombits(0xfff8c0de0000f00d))
+					const guard = 8
+					wantB, gotB := make([]complex128, n+2*guard), make([]complex128, n+2*guard)
+					for i := range wantB {
+						wantB[i], gotB[i] = canary, canary
+					}
+					want, got := wantB[guard:guard+n], gotB[guard:guard+n]
 					skPass256FMA[r](&cc[0], &want[0], &tw[0], k256, ido, l1)
 					skPassZMMMid[r](&cc[0], &got[0], &tw[0], k512, ido, l1)
 					for i := range want {
 						if !sameC(got[i], want[i]) {
 							t.Fatalf("r=%d ido=%d l1=%d inverse=%v: [%d] = %v, AVX2 FMA %v", r, ido, l1, inverse, i, got[i], want[i])
+						}
+					}
+					for i := 0; i < guard; i++ {
+						for _, j := range []int{i, guard + n + i} {
+							if !sameC(gotB[j], canary) || !sameC(wantB[j], canary) {
+								t.Fatalf("r=%d ido=%d l1=%d inverse=%v: guard cell %d written (512-bit %v, AVX2 %v)", r, ido, l1, inverse, j, gotB[j], wantB[j])
+							}
 						}
 					}
 				}

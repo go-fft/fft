@@ -1,2 +1,2 @@
-github.com/go-asmgen/asmgen v0.29.1-0.20261128202100-05c450360ec1 h1:5P3ONh3hHaSE9IdrNYsTCCnyGeaLCoABQcGke9rGNuc=
-github.com/go-asmgen/asmgen v0.29.1-0.20261128202100-05c450360ec1/go.mod h1:e1V8AfWIOlOi+GEr9DLaG6T5ui2PaHVPb7kp3C3IB48=
+github.com/go-asmgen/asmgen v0.29.1-0.20261128210319-aca6a54b976e h1:xMQMhLNYGHSb7ImLaJAcQGSzqmBDOlidyQPGSTabF7Y=
+github.com/go-asmgen/asmgen v0.29.1-0.20261128210319-aca6a54b976e/go.mod h1:e1V8AfWIOlOi+GEr9DLaG6T5ui2PaHVPb7kp3C3IB48=

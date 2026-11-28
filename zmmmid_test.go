@@ -27,6 +27,7 @@ func TestZMMMidAccuracy(t *testing.T) {
 				}
 				err := errC(dst, want)
 				r := accRatio(err, n, eps64)
+				t.Logf("n=%d inverse=%v seed=%d: error ratio %.3f (bound %v)", n, inverse, seed, r, accBound["c2c"])
 				if r > accBound["c2c"] || math.IsNaN(err) {
 					t.Errorf("n=%d inverse=%v seed=%d: ratio %.3f above bound %v", n, inverse, seed, r, accBound["c2c"])
 				}

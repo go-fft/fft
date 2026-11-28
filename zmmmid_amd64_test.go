@@ -14,12 +14,49 @@ func zmmMidPasses(n int) [][2]int {
 	var out [][2]int
 	if p := NewPlanWith(n, Options{FMA: true}); p.sk != nil {
 		for _, st := range p.sk.stages {
-			if (st.r == 10 || st.r == 12) && st.ido >= 4 && st.split == 0 {
+			if (st.r == 10 || st.r == 12) && st.ido >= 4 && st.split == 0 && st.fma {
 				out = append(out, [2]int{st.r, st.ido})
 			}
 		}
 	}
 	return out
+}
+
+// TestZMMMidRealPlans runs real default-FMA plans, both directions, and asserts
+// through the kernels' interposer that the 512-bit radix-10/-12 kernel runs on
+// the real path exactly for the passes above, with their (radix, ido, l1), and
+// not at all for 1000 and 1440. It needs a Zen 4 with AVX-512 (the CI runners
+// have none of them, so it is skipped there; the choice itself is covered by
+// TestZMMMidRouting with recorders).
+func TestZMMMidRealPlans(t *testing.T) {
+	if !kernels.AMDZen4 || !kernels.UseStockhamAVX512 {
+		t.Skip("needs a Zen 4 with AVX-512")
+	}
+	forceFMA(t)
+	var got [][3]int
+	defer kernels.InterposeZMMMid(func(r, ido, l1 int) { got = append(got, [3]int{r, ido, l1}) })()
+	for n, want := range map[int][][3]int{
+		1080: {{10, 12, 9}},
+		1920: {{12, 20, 8}},
+		2160: {{12, 12, 15}},
+		1000: nil,
+		1440: nil,
+	} {
+		p := NewPlanWith(n, Options{FMA: true})
+		x := accComplexF64(n, 1)
+		dst := make([]complex128, n)
+		for _, inverse := range []bool{false, true} {
+			got = nil
+			if inverse {
+				p.IFFT(dst, x)
+			} else {
+				p.FFT(dst, x)
+			}
+			if fmt.Sprint(got) != fmt.Sprint(want) {
+				t.Errorf("n=%d inverse=%v: 512-bit kernels ran %v, want %v", n, inverse, got, want)
+			}
+		}
+	}
 }
 
 // TestZMMMidPlans pins which lengths have a pass the Zen 4's 512-bit radix-10

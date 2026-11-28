@@ -3,9 +3,11 @@ package kernels
 // The entry points the fft package calls for the passes of an FMA plan
 // (Round 41). Each mirrors its default counterpart (StockhamPass,
 // StockhamPassLayout, StockhamBatchPass, StockhamStrided) check for check and
-// selects the FMA twin of the kernel that one would run, at the same width:
-// the default functions are left as they were, so the default plans' path is
-// unchanged. They report false exactly when their counterparts do, when the
+// selects the FMA twin of the kernel that one would run, at the same width,
+// with one exception: on a Zen 4 with AVX-512, StockhamPassFMA runs the
+// twiddled radix-10 and radix-12 middle passes (ido >= 4) on 512-bit kernels
+// (zmmMidKernel; bit-identical to their AVX2 twins). The default functions are
+// left as they were, so the default plans' path is unchanged. They report false exactly when their counterparts do, when the
 // AVX2 kernels are off, and the fft package then runs the Go reference pass
 // with fused products (passScalarFMA): a plan keeps one arithmetic whichever
 // path runs it. UseFMA is not consulted here: it decided whether the plan was
@@ -50,14 +52,34 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 // they do not spill, where the YMM radix-12 kernel spills eight values per
 // point group. Measured on a Ryzen 9 7950X, one pass against its AVX2 twin:
 // 0.76x (radix 10, 1080 points), 0.79x (radix 12, 1920), 0.80x (radix 12,
-// 2160); whole plans -8.6 %, -6.4 %, -4.5 %. Gated to Zen 4: it was measured
-// nowhere else (go-fft/fft#162 gates its other 512-bit kernels the same way).
-// A pure function, tested on any machine.
+// 2160) in median time per call; whole default plans, forward: 1080 -9.2 %,
+// 1920 -6.2 %, 2160 -3.5 % (inverse -8.4 %, -5.9 %, -4.0 %). Gated to Zen 4: it
+// was measured nowhere else (go-fft/fft#162 gates its other 512-bit kernels the
+// same way). A pure function, tested on any machine.
 func zmmMidKernel(r, ido int, avx512, zen4 bool) skPassFn {
 	if !avx512 || !zen4 || ido < 4 || r >= len(skPassZMMMid) {
 		return nil
 	}
 	return skPassZMMMid[r]
+}
+
+// InterposeZMMMid makes every 512-bit radix-10 and -12 middle kernel report
+// its call (radix, ido, l1) to rec before it runs, and returns the function
+// that restores the kernels. It exists so a test of a whole plan can assert
+// that the 512-bit kernel really ran on the real path (the entries of the
+// table are the kernels themselves, so the production path pays nothing).
+func InterposeZMMMid(rec func(r, ido, l1 int)) (restore func()) {
+	saved := skPassZMMMid
+	for r, fn := range saved {
+		if fn == nil {
+			continue
+		}
+		skPassZMMMid[r] = func(cc, ch, tw *complex128, k *float64, ido, l1 int) {
+			rec(r, ido, l1)
+			fn(cc, ch, tw, k, ido, l1)
+		}
+	}
+	return func() { skPassZMMMid = saved }
 }
 
 // stockhamPassFMAKernel returns the FMA twin of the radix-r pass kernel of a
