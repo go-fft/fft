@@ -7,5 +7,9 @@ package kernels
 // (go-asmgen#56). It executes AVX-512F instructions: call it only where
 // UseStockhamAVX512 is true.
 //
+// It lives in a non-test file because Go cannot put assembly in a _test file.
+// Nothing outside the tests calls it, so the linker drops it (and its assembly)
+// from user binaries as dead code.
+//
 //go:noescape
 func ReadHighZ(out *[16][8]uint64)
