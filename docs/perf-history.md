@@ -739,3 +739,45 @@ other factorization measured the same or slower (128 as 8x16 42.4 against 39.4,
 FFTW on the two cores (64, 128, 256, 1,024, 2,048, 4,096): 1.01 and 1.04, 1.02
 and 1.02, 1.01 and 0.98, 1.01 and 0.98, 0.94 and 0.99, 0.97 and 0.96: none above
 1.05.
+
+## 512-bit radix-10 and radix-12 middle passes (Zen 4)
+
+The default plans of 1,080, 1,920 and 2,160 points (complex128, FMA) have a
+twiddled radix-10 or radix-12 middle pass that the AVX2 kernels run with
+spills (the radix-12 kernel spills eight values per point group). go-asmgen's
+`Pass512` now emits radix 10 (2x5) and radix 12 (3x4) with four points per ZMM
+register and no spill, after FFTW 3.3.10's `t1fv_10.c` and `t1fv_12.c` for the
+butterflies; every operation, the twiddle product included, is the AVX2 FMA
+kernel's, so the output is bit-identical to it (`TestZMMMidMatchesAVX2`, radix
+10 and 12, both directions, with guard cells to catch a write past the output).
+`StockhamPassFMA` runs them for `ido >= 4` on a Zen 4 with AVX-512, and for
+nothing else: the final passes (`ido == 1`, the radix-12 pass of 1,080 and
+2,160, the radix-20 pass of 1,440 and 1,920) stay on their kernels. The plans
+(radix, l1, ido): 1,080 is 3, 3, **10/9/12**, 12; 1,920 is 8, **12/8/20**, 20;
+2,160 is 15, **12/15/12**, 12. No 20-point pass runs at 512 bits; 1,000 and
+1,440 have no routed pass.
+
+Ryzen 9 7950X, one pinned core, load below 3, 25 interleaved rounds, a fresh
+process per row, the branch against main (benchstat, median time per call).
+One pass against its AVX2 twin (`BenchmarkZMMMidPass`): 341.9 ns against 470.2
+(0.73, radix 10, 1,080), 586.2 against 734.1 (0.80, radix 12, 1,920), 655.7
+against 828.7 (0.79, radix 12, 2,160). Whole plans (`Plan.FFT`): 1,080 1.322
+to 1.174 µs (-11.2 %), 1,920 2.032 to 1.878 (-7.6 %), 2,160 2.567 to 2.392
+(-6.8 %); `Plan.IFFT` 1,080 -9.2 %, 1,920 -7.1 %, 2,160 -6.4 %; 1,000 and 1,440
+unchanged (p = 0.27 and 0.31). Error against the double-double oracle, forward
+and inverse, 1,080 to 4,320 points: 0.13 to 0.16 of the c2c bound (1.5).
+
+A first build lost 1.3 to 1.9 % on a 1,440-point plan that ran after one of these
+in the same process (p < 0.001; flat alone, after an AVX2-only plan, or after
+only allocating the plans; instructions and L1 misses unchanged, so more
+cycles for the same work). The kernels use Z16 to Z31, and `VZEROUPPER` leaves
+them as they were. Zeroing the sixteen registers before it (go-asmgen#56) made 1,440 flat
+after 1,080, 1,920, 2,160 and a single 1,080 call (p between 0.2 and 0.9), and
+the plans above are measured with it; it also took the pass's own time down
+(the first build gave -9.2, -6.2 and -3.5 % forward). go-asmgen's 512-bit
+split kernels record the same trap.
+
+Not measured on an Intel AVX-512 CPU, so the gate is `AMDZen4` only; the
+CI runners are not Zen 4, so `TestZMMMidRealPlans` (the 512-bit kernel
+really ran on real plans, through the `InterposeZMMMid` seam) is skipped
+there and `TestZMMMidRouting` holds the routing with recorders.
