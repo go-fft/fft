@@ -32,6 +32,11 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 	_, _ = cc[n-1], ch[n-1] // the kernels trust these lengths
 	k, _, _ := stockhamKernels(r, w, inverse)
 	if ido == 1 {
+		if ExpLast512 && r == 12 && UseStockhamAVX512 && AMDZen4 {
+			k512, _, _ := stockhamKernels(r, 512, inverse)
+			skLast12AVX512FMA(&cc[0], &ch[0], k512, l1)
+			return true
+		}
 		stockhamLastFMAKernel(r, w)(&cc[0], &ch[0], k, l1)
 		return true
 	}

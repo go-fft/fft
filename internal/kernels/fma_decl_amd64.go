@@ -304,6 +304,12 @@ func skLast8AVX2FMA(cc, ch *complex128, k *float64, l1 int)
 func skLast8AVX512FMA(cc, ch *complex128, k *float64, l1 int)
 
 //go:noescape
+func skLast12AVX512FMA(cc, ch *complex128, k *float64, l1 int)
+
+// ExpLast512 routes the radix-12 final pass to the 512-bit kernel (experiment).
+var ExpLast512 bool
+
+//go:noescape
 func skLast16AVX2FMA(cc, ch *complex128, k *float64, l1 int)
 
 //go:noescape

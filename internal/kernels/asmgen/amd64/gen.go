@@ -272,6 +272,7 @@ func genFMAFiles() {
 	// The other radices' final passes are the default kernels.
 	kf.Last(f, "skLast8AVX2FMA", 8)
 	kf.Last512(f, "skLast8AVX512FMA", 8)
+	kf.Last512(f, "skLast12AVX512FMA", 12)
 	kf.Last(f, "skLast16AVX2FMA", 16)
 	kf.Last(f, "csLast9AVX2FMA", 9)
 	kf.LastRun(f, "skLastRun8AVX2FMA", 8)
