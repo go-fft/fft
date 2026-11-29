@@ -1,0 +1,19 @@
+=== RUN   TestFWAlias
+FWALIAS n=1080 r=3 ido=360 split=1 twBytes=11520 real       median 0.2606 ns/pt (min 0.2561) ratio 1.000
+FWALIAS n=1080 r=3 ido=360 split=1 twBytes=11520 tw1page    median 0.2164 ns/pt (min 0.2092) ratio 0.830
+FWALIAS n=1080 r=3 ido=360 split=1 twBytes=11520 data1page  median 0.2224 ns/pt (min 0.2158) ratio 0.853
+FWALIAS n=1080 r=3 ido=360 split=1 twBytes=11520 all1page   median 0.2935 ns/pt (min 0.2902) ratio 1.126
+FWALIAS n=1440 r=12 ido=120 split=0 twBytes=21120 real       median 0.3088 ns/pt (min 0.3049) ratio 1.000
+FWALIAS n=1440 r=12 ido=120 split=0 twBytes=21120 tw1page    median 0.3114 ns/pt (min 0.3055) ratio 1.009
+FWALIAS n=1440 r=12 ido=120 split=0 twBytes=21120 data1page  median 0.3073 ns/pt (min 0.3026) ratio 0.995
+FWALIAS n=1440 r=12 ido=120 split=0 twBytes=21120 all1page   median 0.3208 ns/pt (min 0.3129) ratio 1.039
+FWALIAS n=1920 r=8 ido=240 split=4 twBytes=26880 real       median 0.2833 ns/pt (min 0.2828) ratio 1.000
+FWALIAS n=1920 r=8 ido=240 split=4 twBytes=26880 tw1page    median 0.3108 ns/pt (min 0.3101) ratio 1.097
+FWALIAS n=1920 r=8 ido=240 split=4 twBytes=26880 data1page  median 0.3205 ns/pt (min 0.3194) ratio 1.131
+FWALIAS n=1920 r=8 ido=240 split=4 twBytes=26880 all1page   median 0.3436 ns/pt (min 0.3413) ratio 1.213
+FWALIAS n=2160 r=15 ido=144 split=0 twBytes=32256 real       median 0.4822 ns/pt (min 0.4816) ratio 1.000
+FWALIAS n=2160 r=15 ido=144 split=0 twBytes=32256 tw1page    median 0.4898 ns/pt (min 0.4881) ratio 1.016
+FWALIAS n=2160 r=15 ido=144 split=0 twBytes=32256 data1page  median 0.5432 ns/pt (min 0.5426) ratio 1.126
+FWALIAS n=2160 r=15 ido=144 split=0 twBytes=32256 all1page   median 0.5475 ns/pt (min 0.5461) ratio 1.135
+--- PASS: TestFWAlias (6.44s)
+PASS

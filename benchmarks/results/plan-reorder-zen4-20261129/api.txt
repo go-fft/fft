@@ -1,0 +1,204 @@
+RUN base 1000,1440,1024,1080,2048,1920,2160
+=== RUN   TestPRAPI
+PRAPI n=1000 inv=false median 1039.9 min 1027.9
+PRAPI n=1000 inv=true median 1136.7 min 1133.9
+PRAPI n=1440 inv=false median 1611.2 min 1609.1
+PRAPI n=1440 inv=true median 1747.7 min 1742.7
+PRAPI n=1024 inv=false median 772.7 min 767.3
+PRAPI n=1024 inv=true median 873.6 min 865.9
+PRAPI n=1080 inv=false median 1176.8 min 1162.3
+PRAPI n=1080 inv=true median 1294.5 min 1282.5
+PRAPI n=2048 inv=false median 1886.8 min 1862.7
+PRAPI n=2048 inv=true median 2108.4 min 2073.3
+PRAPI n=1920 inv=false median 1875.8 min 1863.5
+PRAPI n=1920 inv=true median 2052.8 min 2045.5
+PRAPI n=2160 inv=false median 2423.0 min 2368.8
+PRAPI n=2160 inv=true median 2641.5 min 2613.6
+--- PASS: TestPRAPI (4.52s)
+RUN base 2160,2048,1920,1080,1024,1440,1000
+=== RUN   TestPRAPI
+PRAPI n=2160 inv=false median 2390.9 min 2369.1
+PRAPI n=2160 inv=true median 2629.7 min 2604.7
+PRAPI n=2048 inv=false median 1896.9 min 1848.4
+PRAPI n=2048 inv=true median 2097.6 min 2054.2
+PRAPI n=1920 inv=false median 1875.8 min 1864.8
+PRAPI n=1920 inv=true median 2061.7 min 2052.9
+PRAPI n=1080 inv=false median 1178.7 min 1170.1
+PRAPI n=1080 inv=true median 1309.2 min 1299.8
+PRAPI n=1024 inv=false median 775.7 min 767.6
+PRAPI n=1024 inv=true median 871.5 min 858.3
+PRAPI n=1440 inv=false median 1596.1 min 1584.3
+PRAPI n=1440 inv=true median 1729.0 min 1721.1
+PRAPI n=1000 inv=false median 1036.1 min 1030.3
+PRAPI n=1000 inv=true median 1139.4 min 1135.4
+--- PASS: TestPRAPI (4.51s)
+RUN new 1000,1440,1024,1080,2048,1920,2160
+=== RUN   TestPRAPI
+PRAPI n=1000 inv=false median 1033.1 min 1029.7
+PRAPI n=1000 inv=true median 1134.2 min 1132.7
+PRAPI n=1440 inv=false median 1361.0 min 1350.3
+PRAPI n=1440 inv=true median 1506.0 min 1495.8
+PRAPI n=1024 inv=false median 769.7 min 765.6
+PRAPI n=1024 inv=true median 870.7 min 866.4
+PRAPI n=1080 inv=false median 1181.5 min 1173.3
+PRAPI n=1080 inv=true median 1297.6 min 1286.7
+PRAPI n=2048 inv=false median 1925.2 min 1863.5
+PRAPI n=2048 inv=true median 2159.0 min 2044.9
+PRAPI n=1920 inv=false median 1888.2 min 1876.7
+PRAPI n=1920 inv=true median 2064.1 min 2048.8
+PRAPI n=2160 inv=false median 2375.3 min 2365.0
+PRAPI n=2160 inv=true median 2603.2 min 2594.5
+--- PASS: TestPRAPI (4.43s)
+RUN new 2160,2048,1920,1080,1024,1440,1000
+=== RUN   TestPRAPI
+PRAPI n=2160 inv=false median 2391.1 min 2359.2
+PRAPI n=2160 inv=true median 2619.9 min 2596.4
+PRAPI n=2048 inv=false median 1881.2 min 1853.0
+PRAPI n=2048 inv=true median 2095.1 min 2058.7
+PRAPI n=1920 inv=false median 1867.1 min 1853.2
+PRAPI n=1920 inv=true median 2052.7 min 2044.2
+PRAPI n=1080 inv=false median 1171.2 min 1164.4
+PRAPI n=1080 inv=true median 1292.8 min 1287.7
+PRAPI n=1024 inv=false median 768.0 min 764.4
+PRAPI n=1024 inv=true median 873.6 min 866.4
+PRAPI n=1440 inv=false median 1359.3 min 1348.8
+PRAPI n=1440 inv=true median 1495.3 min 1487.6
+PRAPI n=1000 inv=false median 1034.1 min 1028.7
+PRAPI n=1000 inv=true median 1139.4 min 1136.6
+--- PASS: TestPRAPI (4.41s)
+RUN base 1000,1440,1024,1080,2048,1920,2160
+=== RUN   TestPRAPI
+PRAPI n=1000 inv=false median 1033.0 min 1030.3
+PRAPI n=1000 inv=true median 1135.1 min 1131.6
+PRAPI n=1440 inv=false median 1591.6 min 1576.5
+PRAPI n=1440 inv=true median 1820.1 min 1711.2
+PRAPI n=1024 inv=false median 775.2 min 767.3
+PRAPI n=1024 inv=true median 872.7 min 863.8
+PRAPI n=1080 inv=false median 1185.4 min 1174.3
+PRAPI n=1080 inv=true median 1300.9 min 1290.3
+PRAPI n=2048 inv=false median 1887.4 min 1847.2
+PRAPI n=2048 inv=true median 2111.8 min 2075.5
+PRAPI n=1920 inv=false median 1872.4 min 1866.0
+PRAPI n=1920 inv=true median 2191.7 min 2059.4
+PRAPI n=2160 inv=false median 2397.6 min 2385.6
+PRAPI n=2160 inv=true median 2655.2 min 2606.5
+--- PASS: TestPRAPI (4.58s)
+RUN base 2160,2048,1920,1080,1024,1440,1000
+=== RUN   TestPRAPI
+PRAPI n=2160 inv=false median 2388.8 min 2364.2
+PRAPI n=2160 inv=true median 2607.5 min 2592.1
+PRAPI n=2048 inv=false median 1896.0 min 1854.3
+PRAPI n=2048 inv=true median 2157.9 min 2064.6
+PRAPI n=1920 inv=false median 1882.6 min 1866.3
+PRAPI n=1920 inv=true median 2059.2 min 2048.3
+PRAPI n=1080 inv=false median 1174.4 min 1166.8
+PRAPI n=1080 inv=true median 1302.0 min 1292.6
+PRAPI n=1024 inv=false median 771.6 min 767.1
+PRAPI n=1024 inv=true median 873.9 min 864.4
+PRAPI n=1440 inv=false median 1586.8 min 1574.4
+PRAPI n=1440 inv=true median 1729.8 min 1715.1
+PRAPI n=1000 inv=false median 1035.3 min 1029.8
+PRAPI n=1000 inv=true median 1140.0 min 1136.6
+--- PASS: TestPRAPI (4.52s)
+RUN new 1000,1440,1024,1080,2048,1920,2160
+=== RUN   TestPRAPI
+PRAPI n=1000 inv=false median 1041.6 min 1035.3
+PRAPI n=1000 inv=true median 1146.3 min 1146.0
+PRAPI n=1440 inv=false median 1361.3 min 1355.4
+PRAPI n=1440 inv=true median 1506.2 min 1496.0
+PRAPI n=1024 inv=false median 769.2 min 764.9
+PRAPI n=1024 inv=true median 868.9 min 865.5
+PRAPI n=1080 inv=false median 1177.7 min 1164.0
+PRAPI n=1080 inv=true median 1296.2 min 1284.4
+PRAPI n=2048 inv=false median 1898.8 min 1844.3
+PRAPI n=2048 inv=true median 2102.8 min 2058.0
+PRAPI n=1920 inv=false median 1891.7 min 1884.6
+PRAPI n=1920 inv=true median 2072.2 min 2063.8
+PRAPI n=2160 inv=false median 2431.4 min 2379.6
+PRAPI n=2160 inv=true median 2643.8 min 2594.3
+--- PASS: TestPRAPI (4.44s)
+RUN new 2160,2048,1920,1080,1024,1440,1000
+=== RUN   TestPRAPI
+PRAPI n=2160 inv=false median 2406.4 min 2370.0
+PRAPI n=2160 inv=true median 2626.9 min 2597.9
+PRAPI n=2048 inv=false median 1921.7 min 1844.8
+PRAPI n=2048 inv=true median 2089.0 min 2042.1
+PRAPI n=1920 inv=false median 1875.4 min 1870.7
+PRAPI n=1920 inv=true median 2059.7 min 2052.5
+PRAPI n=1080 inv=false median 1176.4 min 1165.6
+PRAPI n=1080 inv=true median 1303.3 min 1291.4
+PRAPI n=1024 inv=false median 767.5 min 761.5
+PRAPI n=1024 inv=true median 870.7 min 865.5
+PRAPI n=1440 inv=false median 1354.8 min 1339.9
+PRAPI n=1440 inv=true median 1499.4 min 1484.8
+PRAPI n=1000 inv=false median 1036.8 min 1032.5
+PRAPI n=1000 inv=true median 1140.0 min 1136.9
+--- PASS: TestPRAPI (4.43s)
+RUN base 1000,1440,1024,1080,2048,1920,2160
+=== RUN   TestPRAPI
+PRAPI n=1000 inv=false median 1035.6 min 1029.7
+PRAPI n=1000 inv=true median 1138.2 min 1132.3
+PRAPI n=1440 inv=false median 1588.7 min 1580.3
+PRAPI n=1440 inv=true median 1727.5 min 1719.6
+PRAPI n=1024 inv=false median 769.7 min 767.4
+PRAPI n=1024 inv=true median 867.3 min 864.9
+PRAPI n=1080 inv=false median 1187.5 min 1173.5
+PRAPI n=1080 inv=true median 1304.3 min 1283.4
+PRAPI n=2048 inv=false median 1891.6 min 1882.8
+PRAPI n=2048 inv=true median 2094.4 min 2062.2
+PRAPI n=1920 inv=false median 1871.7 min 1862.9
+PRAPI n=1920 inv=true median 2055.1 min 2045.9
+PRAPI n=2160 inv=false median 2388.3 min 2370.2
+PRAPI n=2160 inv=true median 2628.0 min 2602.2
+--- PASS: TestPRAPI (4.51s)
+RUN base 2160,2048,1920,1080,1024,1440,1000
+=== RUN   TestPRAPI
+PRAPI n=2160 inv=false median 2390.6 min 2369.9
+PRAPI n=2160 inv=true median 2613.3 min 2595.5
+PRAPI n=2048 inv=false median 1935.3 min 1853.9
+PRAPI n=2048 inv=true median 2121.1 min 2054.0
+PRAPI n=1920 inv=false median 1873.8 min 1862.0
+PRAPI n=1920 inv=true median 2058.8 min 2042.6
+PRAPI n=1080 inv=false median 1173.2 min 1164.8
+PRAPI n=1080 inv=true median 1294.6 min 1282.2
+PRAPI n=1024 inv=false median 774.9 min 766.8
+PRAPI n=1024 inv=true median 868.0 min 864.2
+PRAPI n=1440 inv=false median 1585.1 min 1576.2
+PRAPI n=1440 inv=true median 1722.1 min 1715.6
+PRAPI n=1000 inv=false median 1031.8 min 1027.1
+PRAPI n=1000 inv=true median 1136.2 min 1132.4
+--- PASS: TestPRAPI (4.52s)
+RUN new 1000,1440,1024,1080,2048,1920,2160
+=== RUN   TestPRAPI
+PRAPI n=1000 inv=false median 1030.5 min 1026.8
+PRAPI n=1000 inv=true median 1135.1 min 1129.5
+PRAPI n=1440 inv=false median 1355.2 min 1346.2
+PRAPI n=1440 inv=true median 1504.2 min 1492.2
+PRAPI n=1024 inv=false median 782.2 min 766.1
+PRAPI n=1024 inv=true median 873.7 min 866.1
+PRAPI n=1080 inv=false median 1169.9 min 1167.2
+PRAPI n=1080 inv=true median 1295.8 min 1289.6
+PRAPI n=2048 inv=false median 1912.8 min 1875.3
+PRAPI n=2048 inv=true median 2116.7 min 2071.0
+PRAPI n=1920 inv=false median 1885.6 min 1865.1
+PRAPI n=1920 inv=true median 2055.6 min 2038.7
+PRAPI n=2160 inv=false median 2396.1 min 2366.5
+PRAPI n=2160 inv=true median 2626.0 min 2595.9
+--- PASS: TestPRAPI (4.43s)
+RUN new 2160,2048,1920,1080,1024,1440,1000
+=== RUN   TestPRAPI
+PRAPI n=2160 inv=false median 2408.4 min 2382.8
+PRAPI n=2160 inv=true median 2627.3 min 2601.2
+PRAPI n=2048 inv=false median 1949.8 min 1868.1
+PRAPI n=2048 inv=true median 2129.3 min 2060.8
+PRAPI n=1920 inv=false median 1889.5 min 1873.6
+PRAPI n=1920 inv=true median 2060.3 min 2047.2
+PRAPI n=1080 inv=false median 1188.7 min 1179.8
+PRAPI n=1080 inv=true median 1303.1 min 1296.7
+PRAPI n=1024 inv=false median 786.4 min 765.0
+PRAPI n=1024 inv=true median 871.8 min 865.5
+PRAPI n=1440 inv=false median 1376.6 min 1359.7
+PRAPI n=1440 inv=true median 1507.7 min 1499.3
+PRAPI n=1000 inv=false median 1034.1 min 1031.4
+PRAPI n=1000 inv=true median 1138.6 min 1135.3
+--- PASS: TestPRAPI (4.44s)

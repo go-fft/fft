@@ -1,0 +1,16 @@
+=== RUN   TestPRPass
+PRPASS n=1920 facts= pass=1 r=12 l1=8 ido=20 split=0 wide=false best 620.6 ns = 0.323 ns/pt
+--- PASS: TestPRPass (0.60s)
+PASS
+=== RUN   TestPRPass
+PRPASS n=192 facts=12,16 pass=0 r=12 l1=1 ido=16 split=0 wide=false best 66.4 ns = 0.346 ns/pt
+--- PASS: TestPRPass (0.06s)
+PASS
+=== RUN   TestPRPass
+PRPASS n=240 facts=12,20 pass=0 r=12 l1=1 ido=20 split=0 wide=false best 93.2 ns = 0.388 ns/pt
+--- PASS: TestPRPass (0.09s)
+PASS
+=== RUN   TestPRPass
+PRPASS n=1920 facts=12,8,20 pass=0 r=12 l1=1 ido=160 split=0 wide=false best 577.5 ns = 0.301 ns/pt
+--- PASS: TestPRPass (0.55s)
+PASS

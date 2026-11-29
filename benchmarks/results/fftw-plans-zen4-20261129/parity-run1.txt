@@ -1,0 +1,104 @@
+1.55 1.42 1.55 3/3216 4125428
+loadavg 1.55 1.42 1.55 3/3218 4125431
+n=1080 fftw512 plan:
+(dft-ct-dit/15
+  (dftw-direct-15/112 "t1fv_15_avx512")
+  (dft-vrank>=1-x15/1
+    (dft-ct-dit/6
+      (dftw-direct-6/40 "t1fv_6_avx512")
+      (dft-direct-12-x6 "n1fv_12_avx2"))))
+(measure-run) n=1080 pass=-1 iters=1000 ns/op=1049.55
+n=1080 fftw2 plan:
+(dft-ct-dit/15
+  (dftw-direct-15/56 "t1fv_15_avx2")
+  (dft-vrank>=1-x15/1
+    (dft-ct-dit/6
+      (dftw-direct-6/20 "t1fv_6_avx2")
+      (dft-direct-12-x6 "n1fv_12_avx2"))))
+(measure-run) n=1080 pass=-1 iters=1000 ns/op=1308.31
+
+=== n=1080  sum-of-passes 1171.2 ns, whole plan 1216.9 ns
+item         ns(med)  share    IPC      cyc    instr      ops   L1miss   L1fill   fillL2     stlf   brmisp    fpops    fpSch    fpReg      ldQ      stQ   retTok
+go.plan       1216.9   100%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass0       277.8    23%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass1       220.6    18%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass2       357.1    29%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass3       315.7    26%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw512       1067.1    88%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw2         1238.6   102%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+n=1440 fftw512 plan:
+(dft-ct-dit/10
+  (dftw-direct-10/144 "t2fv_10_avx512")
+  (dft-vrank>=1-x10/1
+    (dft-ct-dit/12
+      (dftw-direct-12/88 "t1fv_12_avx512")
+      (dft-direct-12-x12 "n1fv_12_avx2"))))
+(measure-run) n=1440 pass=-1 iters=1000 ns/op=1332.51
+n=1440 fftw2 plan:
+(dft-ct-dit/10
+  (dftw-direct-10/72 "t2fv_10_avx2")
+  (dft-vrank>=1-x10/1
+    (dft-ct-dit/12
+      (dftw-direct-12/44 "t1fv_12_avx2")
+      (dft-direct-12-x12 "n1fv_12_avx2"))))
+(measure-run) n=1440 pass=-1 iters=1000 ns/op=1547.87
+
+=== n=1440  sum-of-passes 1344.3 ns, whole plan 1381.4 ns
+item         ns(med)  share    IPC      cyc    instr      ops   L1miss   L1fill   fillL2     stlf   brmisp    fpops    fpSch    fpReg      ldQ      stQ   retTok
+go.plan       1381.4   100%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass0       446.5    32%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass1       474.1    34%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass2       423.7    31%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw512       1355.7    98%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw2         1664.0   120%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+n=1920 fftw512 plan:
+(dft-ct-dit/10
+  (dftw-direct-10/144 "t2fv_10_avx512")
+  (dft-vrank>=1-x10/1
+    (dft-ct-dit/12
+      (dftw-direct-12/88 "t1fv_12_avx512")
+      (dft-direct-16-x12 "n1fv_16_avx2"))))
+(measure-run) n=1920 pass=-1 iters=1000 ns/op=1804.70
+n=1920 fftw2 plan:
+(dft-ct-dit/10
+  (dftw-direct-10/72 "t2fv_10_avx2")
+  (dft-vrank>=1-x10/1
+    (dft-ct-dit/32
+      (dftw-direct-32/248 "t2fv_32_avx2")
+      (dft-direct-6-x32 "n1fv_6_avx"))))
+(measure-run) n=1920 pass=-1 iters=1000 ns/op=2443.04
+
+=== n=1920  sum-of-passes 1837.7 ns, whole plan 1900.4 ns
+item         ns(med)  share    IPC      cyc    instr      ops   L1miss   L1fill   fillL2     stlf   brmisp    fpops    fpSch    fpReg      ldQ      stQ   retTok
+go.plan       1900.4   100%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass0       546.9    29%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass1       596.7    31%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass2       694.0    37%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw512       1819.7    96%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw2         2112.2   111%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+n=2160 fftw512 plan:
+(dft-ct-dit/15
+  (dftw-direct-15/112 "t1fv_15_avx512")
+  (dft-vrank>=1-x15/1
+    (dft-ct-dit/12
+      (dftw-direct-12/88 "t1fv_12_avx512")
+      (dft-direct-12-x12 "n1fv_12_avx2"))))
+(measure-run) n=2160 pass=-1 iters=1000 ns/op=2127.72
+n=2160 fftw2 plan:
+(dft-ct-dit/15
+  (dftw-direct-15/56 "t1fv_15_avx2")
+  (dft-vrank>=1-x15/1
+    (dft-ct-dit/12
+      (dftw-direct-12/44 "t1fv_12_avx2")
+      (dft-direct-12-x12 "n1fv_12_avx2"))))
+(measure-run) n=2160 pass=-1 iters=1000 ns/op=2572.24
+
+=== n=2160  sum-of-passes 2308.0 ns, whole plan 2384.7 ns
+item         ns(med)  share    IPC      cyc    instr      ops   L1miss   L1fill   fillL2     stlf   brmisp    fpops    fpSch    fpReg      ldQ      stQ   retTok
+go.plan       2384.7   100%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass0      1016.0    43%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass1       671.3    28%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+go.pass2       620.8    26%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw512       2150.3    90%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+fftw2         2558.9   107%    NaN        0        0        0        0        0        0        0        0        0        0        0        0        0        0
+1.71 1.47 1.56 2/3221 4127120

@@ -1,0 +1,71 @@
+=== RUN   TestFWPlace
+FWPLACE n=1080 r=3 dstoff=   0 median 0.2549 ns/pt
+FWPLACE n=1080 r=3 dstoff= 256 median 0.2545 ns/pt
+FWPLACE n=1080 r=3 dstoff= 512 median 0.2565 ns/pt
+FWPLACE n=1080 r=3 dstoff= 768 median 0.2535 ns/pt
+FWPLACE n=1080 r=3 dstoff=1024 median 0.2544 ns/pt
+FWPLACE n=1080 r=3 dstoff=1280 median 0.2545 ns/pt
+FWPLACE n=1080 r=3 dstoff=1536 median 0.2546 ns/pt
+FWPLACE n=1080 r=3 dstoff=1792 median 0.2549 ns/pt
+FWPLACE n=1080 r=3 dstoff=2048 median 0.2542 ns/pt
+FWPLACE n=1080 r=3 dstoff=2304 median 0.2544 ns/pt
+FWPLACE n=1080 r=3 dstoff=2560 median 0.2554 ns/pt
+FWPLACE n=1080 r=3 dstoff=2816 median 0.2554 ns/pt
+FWPLACE n=1080 r=3 dstoff=3072 median 0.2554 ns/pt
+FWPLACE n=1080 r=3 dstoff=3328 median 0.2555 ns/pt
+FWPLACE n=1080 r=3 dstoff=3584 median 0.2544 ns/pt
+FWPLACE n=1080 r=3 dstoff=3840 median 0.2543 ns/pt
+FWPLACE n=1080 r=3 SPREAD min 0.2535 max 0.2565 ratio 1.012
+FWPLACE n=1440 r=12 dstoff=   0 median 0.3017 ns/pt
+FWPLACE n=1440 r=12 dstoff= 256 median 0.3029 ns/pt
+FWPLACE n=1440 r=12 dstoff= 512 median 0.3050 ns/pt
+FWPLACE n=1440 r=12 dstoff= 768 median 0.3049 ns/pt
+FWPLACE n=1440 r=12 dstoff=1024 median 0.3039 ns/pt
+FWPLACE n=1440 r=12 dstoff=1280 median 0.3020 ns/pt
+FWPLACE n=1440 r=12 dstoff=1536 median 0.3045 ns/pt
+FWPLACE n=1440 r=12 dstoff=1792 median 0.3026 ns/pt
+FWPLACE n=1440 r=12 dstoff=2048 median 0.3026 ns/pt
+FWPLACE n=1440 r=12 dstoff=2304 median 0.3044 ns/pt
+FWPLACE n=1440 r=12 dstoff=2560 median 0.3031 ns/pt
+FWPLACE n=1440 r=12 dstoff=2816 median 0.3037 ns/pt
+FWPLACE n=1440 r=12 dstoff=3072 median 0.3084 ns/pt
+FWPLACE n=1440 r=12 dstoff=3328 median 0.3023 ns/pt
+FWPLACE n=1440 r=12 dstoff=3584 median 0.3029 ns/pt
+FWPLACE n=1440 r=12 dstoff=3840 median 0.3026 ns/pt
+FWPLACE n=1440 r=12 SPREAD min 0.3017 max 0.3084 ratio 1.022
+FWPLACE n=1920 r=8 dstoff=   0 median 0.2817 ns/pt
+FWPLACE n=1920 r=8 dstoff= 256 median 0.2804 ns/pt
+FWPLACE n=1920 r=8 dstoff= 512 median 0.2814 ns/pt
+FWPLACE n=1920 r=8 dstoff= 768 median 0.2797 ns/pt
+FWPLACE n=1920 r=8 dstoff=1024 median 0.2807 ns/pt
+FWPLACE n=1920 r=8 dstoff=1280 median 0.2797 ns/pt
+FWPLACE n=1920 r=8 dstoff=1536 median 0.2788 ns/pt
+FWPLACE n=1920 r=8 dstoff=1792 median 0.2779 ns/pt
+FWPLACE n=1920 r=8 dstoff=2048 median 0.2780 ns/pt
+FWPLACE n=1920 r=8 dstoff=2304 median 0.2786 ns/pt
+FWPLACE n=1920 r=8 dstoff=2560 median 0.2786 ns/pt
+FWPLACE n=1920 r=8 dstoff=2816 median 0.2789 ns/pt
+FWPLACE n=1920 r=8 dstoff=3072 median 0.2792 ns/pt
+FWPLACE n=1920 r=8 dstoff=3328 median 0.2800 ns/pt
+FWPLACE n=1920 r=8 dstoff=3584 median 0.2817 ns/pt
+FWPLACE n=1920 r=8 dstoff=3840 median 0.2812 ns/pt
+FWPLACE n=1920 r=8 SPREAD min 0.2779 max 0.2817 ratio 1.014
+FWPLACE n=2160 r=15 dstoff=   0 median 0.4821 ns/pt
+FWPLACE n=2160 r=15 dstoff= 256 median 0.4817 ns/pt
+FWPLACE n=2160 r=15 dstoff= 512 median 0.4795 ns/pt
+FWPLACE n=2160 r=15 dstoff= 768 median 0.4791 ns/pt
+FWPLACE n=2160 r=15 dstoff=1024 median 0.4808 ns/pt
+FWPLACE n=2160 r=15 dstoff=1280 median 0.4809 ns/pt
+FWPLACE n=2160 r=15 dstoff=1536 median 0.4810 ns/pt
+FWPLACE n=2160 r=15 dstoff=1792 median 0.4885 ns/pt
+FWPLACE n=2160 r=15 dstoff=2048 median 0.4815 ns/pt
+FWPLACE n=2160 r=15 dstoff=2304 median 0.4801 ns/pt
+FWPLACE n=2160 r=15 dstoff=2560 median 0.4818 ns/pt
+FWPLACE n=2160 r=15 dstoff=2816 median 0.4817 ns/pt
+FWPLACE n=2160 r=15 dstoff=3072 median 0.4810 ns/pt
+FWPLACE n=2160 r=15 dstoff=3328 median 0.4792 ns/pt
+FWPLACE n=2160 r=15 dstoff=3584 median 0.4797 ns/pt
+FWPLACE n=2160 r=15 dstoff=3840 median 0.5342 ns/pt
+FWPLACE n=2160 r=15 SPREAD min 0.4791 max 0.5342 ratio 1.115
+--- PASS: TestFWPlace (7.28s)
+PASS

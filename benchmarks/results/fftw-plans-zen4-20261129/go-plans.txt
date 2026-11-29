@@ -1,0 +1,18 @@
+FWPLAN n=1080 stages=4 fma=true zn=false casc=0 takesGap=false oddPasses=false
+FWPASS n=1080 pass=0 r=3 l1=1 ido=360 ido%4=0 split=1 wide=false fma=true zmmMid512=false twBytes=11520
+FWPASS n=1080 pass=1 r=3 l1=3 ido=120 ido%4=0 split=3 wide=false fma=true zmmMid512=false twBytes=3840
+FWPASS n=1080 pass=2 r=10 l1=9 ido=12 ido%4=0 split=0 wide=false fma=true zmmMid512=true twBytes=1728
+FWPASS n=1080 pass=3 r=12 l1=90 ido=1 ido%4=1 split=0 wide=false fma=true zmmMid512=false twBytes=0
+FWPLAN n=1440 stages=3 fma=true zn=false casc=0 takesGap=false oddPasses=true
+FWPASS n=1440 pass=0 r=12 l1=1 ido=120 ido%4=0 split=0 wide=false fma=true zmmMid512=true twBytes=21120
+FWPASS n=1440 pass=1 r=10 l1=12 ido=12 ido%4=0 split=0 wide=false fma=true zmmMid512=true twBytes=1728
+FWPASS n=1440 pass=2 r=12 l1=120 ido=1 ido%4=1 split=0 wide=false fma=true zmmMid512=false twBytes=0
+FWPLAN n=1920 stages=3 fma=true zn=false casc=0 takesGap=false oddPasses=true
+FWPASS n=1920 pass=0 r=8 l1=1 ido=240 ido%4=0 split=4 wide=false fma=true zmmMid512=false twBytes=26880
+FWPASS n=1920 pass=1 r=12 l1=8 ido=20 ido%4=0 split=0 wide=false fma=true zmmMid512=true twBytes=3520
+FWPASS n=1920 pass=2 r=20 l1=96 ido=1 ido%4=1 split=0 wide=false fma=true zmmMid512=false twBytes=0
+FWPLAN n=2160 stages=3 fma=true zn=false casc=0 takesGap=false oddPasses=true
+FWPASS n=2160 pass=0 r=15 l1=1 ido=144 ido%4=0 split=0 wide=false fma=true zmmMid512=false twBytes=32256
+FWPASS n=2160 pass=1 r=12 l1=15 ido=12 ido%4=0 split=0 wide=false fma=true zmmMid512=true twBytes=2112
+FWPASS n=2160 pass=2 r=12 l1=180 ido=1 ido%4=1 split=0 wide=false fma=true zmmMid512=false twBytes=0
+PASS
