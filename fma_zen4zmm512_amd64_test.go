@@ -25,7 +25,12 @@ func TestZen4Zmm512FMATable(t *testing.T) {
 		if !ok || !slices.Equal(c.factors, []int{12, 10, 12}) || c.fuse != fmaAll {
 			t.Fatalf("route on, 1440: %+v", c)
 		}
-		if in != nil && (len(got) != 2 || !slices.Equal(got[128].factors, []int{8, 4, 4})) {
+		for n, f := range map[int][]int{1080: {15, 3, 3, 8}, 1920: {12, 20, 8}} {
+			if c, ok := got[n]; !ok || !slices.Equal(c.factors, f) || c.fuse != fmaAll {
+				t.Fatalf("route on, %d: %+v", n, c)
+			}
+		}
+		if in != nil && (len(got) != 4 || !slices.Equal(got[128].factors, []int{8, 4, 4})) {
 			t.Fatalf("route on disturbed the other entries: %v", got)
 		}
 	}
@@ -44,27 +49,45 @@ func TestZen4Zmm512FMATable(t *testing.T) {
 func TestZen4Zmm512KeepsExactAndNoFMA(t *testing.T) {
 	isolatePlans(t)
 	defer func(m map[int]fmaChoice) { fmaTable = m }(fmaTable)
-	type out struct{ c1, c2, r []complex128 }
-	run := func() (o []out, f []int) {
+	// Every length whose FMA plan the route changes or whose kernels it
+	// touches: complex 1440, 1080, 1920, 2160 and the RFFTs of 2880, 2160 and
+	// 3840 (complex halves 1440, 1080, 1920), forward and inverse.
+	type out struct {
+		c [][]complex128
+		f [][]float64
+	}
+	cl := []int{1440, 1080, 1920, 2160}
+	rl := []int{2880, 2160, 3840}
+	run := func() (o []out, f [][]int) {
 		forgetAllPlans()
 		for _, opt := range []Options{{Exact: true}, {NoFMA: true}} {
-			x := accComplexF64(1440, 3)
-			xr := make([]float64, 2880)
-			for i := range xr {
-				xr[i] = real(accComplexF64(2880, 4)[i])
+			var u out
+			for _, n := range cl {
+				x := accComplexF64(n, 3)
+				p := NewPlanWith(n, opt)
+				u.c = append(u.c, p.FFT(make([]complex128, n), x), p.IFFT(make([]complex128, n), x))
 			}
-			p := NewPlanWith(1440, opt)
-			rp := NewRealPlanWith(2880, opt)
-			o = append(o, out{
-				c1: p.FFT(make([]complex128, 1440), x),
-				c2: p.IFFT(make([]complex128, 1440), x),
-				r:  rp.RFFT(make([]complex128, 1441), xr),
-			})
+			for _, n := range rl {
+				xr := make([]float64, n)
+				for i := range xr {
+					xr[i] = real(accComplexF64(n, 4)[i])
+				}
+				rp := NewRealPlanWith(n, opt)
+				spec := rp.RFFT(make([]complex128, n/2+1), xr)
+				u.c = append(u.c, spec)
+				u.f = append(u.f, rp.IRFFT(make([]float64, n), slices.Clone(spec)))
+			}
+			o = append(o, u)
 		}
-		return o, skFactorize(1440)
+		for _, n := range cl {
+			f = append(f, skFactorize(n))
+		}
+		return o, f
 	}
 	off := cloneFMATable(fmaTable)
-	delete(off, 1440) // v0.49.3's table: no entry for 1440
+	delete(off, 1440) // v0.49.3's table: no entries for these lengths
+	delete(off, 1080)
+	delete(off, 1920)
 	fmaTable = zen4Zmm512FMATable(off, false)
 	want, wantF := run()
 	fmaTable = zen4Zmm512FMATable(cloneFMATable(fmaTable), true)
@@ -72,12 +95,21 @@ func TestZen4Zmm512KeepsExactAndNoFMA(t *testing.T) {
 		t.Fatalf("fmaFactors(1440) = %v with the route on", got)
 	}
 	got, gotF := run()
-	if !slices.Equal(gotF, wantF) {
-		t.Errorf("skFactorize(1440) = %v with the route on, %v without", gotF, wantF)
+	for i, n := range cl {
+		if !slices.Equal(gotF[i], wantF[i]) {
+			t.Errorf("skFactorize(%d) = %v with the route on, %v without", n, gotF[i], wantF[i])
+		}
 	}
 	for k := range want {
-		if !slices.Equal(got[k].c1, want[k].c1) || !slices.Equal(got[k].c2, want[k].c2) || !slices.Equal(got[k].r, want[k].r) {
-			t.Errorf("arithmetic %d: transforms of 1440 or the RFFT of 2880 changed bits with the route on", k)
+		for i := range want[k].c {
+			if !slices.Equal(got[k].c[i], want[k].c[i]) {
+				t.Errorf("arithmetic %d: complex output %d changed bits with the route on", k, i)
+			}
+		}
+		for i := range want[k].f {
+			if !slices.Equal(got[k].f[i], want[k].f[i]) {
+				t.Errorf("arithmetic %d: IRFFT %d changed bits with the route on", k, i)
+			}
 		}
 	}
 }

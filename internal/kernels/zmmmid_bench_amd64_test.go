@@ -16,7 +16,8 @@ func BenchmarkZMMMidPass(b *testing.B) {
 	if !supportsAVX512F() || !supportsAVX512DQ() || !supportsAVX2() || !supportsFMA() {
 		b.Skip("no AVX-512F+DQ / AVX2 / FMA")
 	}
-	for _, s := range [][3]int{{10, 12, 9}, {12, 20, 8}, {12, 12, 15}} {
+	for _, s := range [][3]int{{10, 12, 9}, {12, 20, 8}, {12, 12, 15},
+		{15, 12, 12}, {15, 144, 1}, {15, 8, 9}, {15, 72, 1}, {20, 8, 12}, {20, 12, 8}, {20, 96, 1}, {20, 24, 4}} {
 		r, ido, l1 := s[0], s[1], s[2]
 		n := r * ido * l1
 		root := make([]complex128, n)

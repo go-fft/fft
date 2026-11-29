@@ -5,7 +5,7 @@ package kernels
 // StockhamPassLayout, StockhamBatchPass, StockhamStrided) check for check and
 // selects the FMA twin of the kernel that one would run, at the same width,
 // with one exception: on a Zen 4 with AVX-512, StockhamPassFMA runs the
-// twiddled radix-10 and radix-12 middle passes (ido >= 4) on 512-bit kernels
+// twiddled radix-10, -12, -15 and -20 middle passes (ido >= 4) on 512-bit kernels
 // (zmmMidKernel; bit-identical to their AVX2 twins). The default functions are
 // left as they were, so the default plans' path is unchanged. They report
 // false exactly when their counterparts do, when the AVX2 kernels are off, and
@@ -45,17 +45,19 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 	return true
 }
 
-// zmmMidKernel returns the 512-bit FMA kernel of a radix-10 or radix-12
+// zmmMidKernel returns the 512-bit FMA kernel of a radix-10, -12, -15 or -20
 // twiddled pass (ido >= 4) on a Zen 4, nil for any other pass or CPU. These
 // kernels run four points per ZMM register around the AVX2 kernels' own
 // butterflies, so their bits are the AVX2 FMA kernels' (TestZMMMidMatchesAVX2);
 // they do not spill, where the YMM radix-12 kernel spills eight values per
 // point group. Measured on a Ryzen 9 7950X, one pass against its AVX2 twin:
 // 0.73x (radix 10, 1080 points), 0.80x (radix 12, 1920), 0.79x (radix 12,
-// 2160) in median time per call (BenchmarkZMMMidPass); whole default plans,
-// forward: 1080 -11.2 %, 1920 -7.6 %, 2160 -6.8 % (inverse -9.2 %, -7.1 %,
+// 2160), 0.78-0.80x (radix 15), 0.81-0.84x (radix 20) in median time per call
+// (BenchmarkZMMMidPass); whole default plans, forward, with the radix-10/12
+// passes: 1080 -11.2 %, 1920 -7.6 %, 2160 -6.8 % (inverse -9.2 %, -7.1 %,
 // -6.4 %), 1000 flat; 1440 takes a plan that has such passes (fma_amd64.go,
-// zen4Zmm512FMATable). The kernels zero Z16..Z31 before they return:
+// zen4Zmm512FMATable), which also routes 1080 and 1920 through the radix-15
+// and -20 passes (+7 % over v0.50.0). The kernels zero Z16..Z31 before they return:
 // VZEROUPPER leaves them dirty, and on a Zen 4 that slowed the code that
 // followed in the same process by 1.3 to 1.9 %. Gated to Zen 4: it was
 // measured nowhere else (go-fft/fft#162 gates its other 512-bit kernels the
@@ -67,7 +69,7 @@ func zmmMidKernel(r, ido int, avx512, zen4 bool) skPassFn {
 	return skPassZMMMid[r]
 }
 
-// InterposeZMMMid makes every 512-bit radix-10 and -12 middle kernel report
+// InterposeZMMMid makes every 512-bit radix-10, -12, -15 and -20 middle kernel report
 // its call (radix, ido, l1) to rec before it runs, and returns the function
 // that restores the kernels. It exists so a test of a whole plan can assert
 // that the 512-bit kernel really ran on the real path (the entries of the

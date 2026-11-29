@@ -259,6 +259,8 @@ func genFMAFiles() {
 	kf.Pass(f, "skPass12AVX2FMA", 12)
 	kf.Pass512(f, "skPass12AVX512FMA", 12)
 	kf.Pass512(f, "skPass10AVX512FMA", 10)
+	kf.Pass512(f, "skPass15AVX512FMA", 15)
+	kf.Pass512(f, "skPass20AVX512FMA", 20)
 	for _, r := range []int{4, 8} {
 		kf.Strided(f, fmt.Sprintf("skStrided%dAVX2FMA", r), r)
 		kf.Strided512(f, fmt.Sprintf("skStrided%dAVX512FMA", r), r)
