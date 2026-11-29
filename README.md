@@ -519,8 +519,10 @@ runs as 512-bit kernels, bit-identical to their AVX2 twins: whole plans of 1,080
 1,920 and 2,160 points took 11.2%, 7.6% and 6.8% less time, inverse 9.2%, 7.1% and
 6.4%, 1,000 points having no such pass and staying flat; since v0.50.0 the
 default FMA plan of 1,440 points on a Zen 4 is factored 12·10·12 and takes these
-kernels too, 1.16 times faster, at parity with FFTW's AVX-512 build; see
-docs/perf-history.md); the real-FFT untangle has an AVX2
+kernels too, 1.16 times faster, at parity with FFTW's AVX-512 build; since v0.51.0
+the radix-15 and radix-20 passes of 1,080, 1,920 and 2,160 points run at 512 bits
+too, 1.05, 1.08 and 1.11 times faster, 1,920 points at 0.973 of FFTW's AVX-512
+time; see docs/perf-history.md); the real-FFT untangle has an AVX2
 kernel too. They keep the
 Go code's arithmetic order (separately rounded multiplies and adds, no FMA), so
 their results are **bit-identical** to the Go passes, and the tests compare
