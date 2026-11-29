@@ -73,7 +73,10 @@ func TestZmPow2Tail(t *testing.T) {
 // transform agrees with the factorization it replaces.
 func TestZmCompTable(t *testing.T) {
 	isolatePlans(t)
-	defer func(c, h, r, e, n bool) { comp2On, hswCompOn, compRadix16On, hswE11On, csRadix9On = c, h, r, e, n }(comp2On, hswCompOn, compRadix16On, hswE11On, csRadix9On)
+	defer func(c, h, r, e, n, z bool) {
+		comp2On, hswCompOn, compRadix16On, hswE11On, csRadix9On, zen4Zmm512On = c, h, r, e, n, z
+	}(comp2On, hswCompOn, compRadix16On, hswE11On, csRadix9On, zen4Zmm512On)
+	zen4Zmm512On = false // the Zen 4 table (1440) would shadow zmCompTable's entry
 	// Nor the Intel rules: Cascade Lake's radix-9 merge (Round 35) too, or the
 	// test depends on the CPU it runs on (Round 39 found it failing there).
 	compRadix16On, hswE11On, csRadix9On = false, false, false
