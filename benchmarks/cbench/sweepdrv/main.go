@@ -40,6 +40,18 @@ func caseKeys(only string) []string {
 		"c2c32:1000", "c2c32:1080", "c2c32:6000")
 }
 
+// runPinned runs bin under taskset and parses its ns/op; -1 when it fails.
+func runPinned(core string, bin string, args ...string) float64 {
+	cmd := exec.Command("taskset", append([]string{"-c", core, bin}, args...)...)
+	out, err := cmd.Output()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "FAIL %s %v: %v\n", bin, args, err)
+		return -1
+	}
+	v, _ := strconv.ParseFloat(strings.TrimSpace(string(out)), 64)
+	return v
+}
+
 func main() {
 	goBin := flag.String("go", "", "gosweep binary")
 	f2 := flag.String("fftw2", "", "fftw_sweep avx2 binary")
@@ -55,16 +67,7 @@ func main() {
 
 	keys := caseKeys(*only)
 	res := map[string]map[string][]float64{}
-	run := func(core string, bin string, args ...string) float64 {
-		cmd := exec.Command("taskset", append([]string{"-c", core, bin}, args...)...)
-		out, err := cmd.Output()
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "FAIL %s %v: %v\n", bin, args, err)
-			return -1
-		}
-		v, _ := strconv.ParseFloat(strings.TrimSpace(string(out)), 64)
-		return v
-	}
+	run := runPinned
 	for r := 0; r < *rounds; r++ {
 		fmt.Fprintf(os.Stderr, "round %d start load %s\n", r, load1())
 		for _, k := range keys {
