@@ -31,7 +31,8 @@ func TestZMMMidKernelSelection(t *testing.T) {
 		{16, 20, true, true, nil, "radix 16 has no kernel here"},
 		{15, 12, true, true, skPass15AVX512FMA, "radix 15, ido 12"},
 		{20, 20, true, true, skPass20AVX512FMA, "radix 20, ido 20"},
-		{9, 20, true, true, nil, "radix 9 has no kernel here"},
+		{9, 20, true, true, csPass9AVX512FMA, "radix 9, ido 20"},
+		{9, 3, true, true, nil, "radix 9, ido below 4"},
 		{21, 20, true, true, nil, "radix beyond the table"},
 		{32, 20, true, true, nil, "radix 32 beyond the table"},
 	} {
@@ -140,7 +141,7 @@ func TestInterposeZMMMid(t *testing.T) {
 	}
 	restore()
 	for r := range skPassZMMMid {
-		if (skPassZMMMid[r] != nil) != (r == 10 || r == 12 || r == 15 || r == 20) {
+		if (skPassZMMMid[r] != nil) != (r == 9 || r == 10 || r == 12 || r == 15 || r == 20) {
 			t.Errorf("restore: entry %d wrong", r)
 		}
 	}
@@ -160,7 +161,7 @@ func TestZMMMidMatchesAVX2(t *testing.T) {
 	if !supportsAVX512F() || !supportsAVX512DQ() || !supportsAVX2() || !supportsFMA() {
 		t.Skip("no AVX-512F+DQ / AVX2 / FMA")
 	}
-	for _, r := range []int{10, 12, 15, 20} {
+	for _, r := range []int{9, 10, 12, 15, 20} {
 		for _, ido := range []int{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 20, 21, 27, 36, 64, 67} {
 			for _, l1 := range []int{1, 2, 3, 8} {
 				n := r * ido * l1

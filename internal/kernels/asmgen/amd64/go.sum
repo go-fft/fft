@@ -1,2 +1,4 @@
 github.com/go-asmgen/asmgen v0.31.0 h1:BX0erSyhuGzY2YkUAxEiA74NY55DsFrJJuEEoyxkFLU=
 github.com/go-asmgen/asmgen v0.31.0/go.mod h1:e1V8AfWIOlOi+GEr9DLaG6T5ui2PaHVPb7kp3C3IB48=
+github.com/go-asmgen/asmgen v0.31.1-0.20261129122356-f0a0e715f31b h1:mNGEktT07Ygs9qLxuU+rRYrxz1Uc/o3eKaVbf+aDEps=
+github.com/go-asmgen/asmgen v0.31.1-0.20261129122356-f0a0e715f31b/go.mod h1:e1V8AfWIOlOi+GEr9DLaG6T5ui2PaHVPb7kp3C3IB48=
