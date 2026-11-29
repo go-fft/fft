@@ -25,7 +25,7 @@ func TestZen4Zmm512FMATable(t *testing.T) {
 		if !ok || !slices.Equal(c.factors, []int{12, 10, 12}) || c.fuse != fmaAll {
 			t.Fatalf("route on, 1440: %+v", c)
 		}
-		for n, f := range map[int][]int{1080: {15, 3, 3, 8}, 1920: {12, 20, 8}} {
+		for n, f := range map[int][]int{1080: {15, 6, 12}, 1920: {12, 20, 8}} {
 			if c, ok := got[n]; !ok || !slices.Equal(c.factors, f) || c.fuse != fmaAll {
 				t.Fatalf("route on, %d: %+v", n, c)
 			}

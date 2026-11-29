@@ -72,6 +72,36 @@ func TestZMMMidPassesZeroHighZ(t *testing.T) {
 	}
 }
 
+// TestPass6AVX512StaysInLowZ reads fma_amd64.s: the 512-bit radix-6 pass fits
+// in Z0..Z15, which VZEROUPPER cleans, so it has nothing to zero and must not
+// start using a high register without joining zmmMidHighZKernels. It needs no
+// AVX-512 and runs everywhere.
+func TestPass6AVX512StaysInLowZ(t *testing.T) {
+	b, err := os.ReadFile("fma_amd64.s")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, lines, exits := false, 0, 0
+	for _, l := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(l, "TEXT ") {
+			in = strings.HasPrefix(l, "TEXT ·skPass6AVX512FMA(SB)")
+		}
+		if !in {
+			continue
+		}
+		lines++
+		if useHighReg.MatchString(l) {
+			t.Errorf("skPass6AVX512FMA uses a register above 15: %s", strings.TrimSpace(l))
+		}
+		if strings.TrimSpace(l) == "VZEROUPPER" {
+			exits++
+		}
+	}
+	if lines == 0 || exits == 0 {
+		t.Fatalf("skPass6AVX512FMA: %d lines, %d VZEROUPPER in fma_amd64.s", lines, exits)
+	}
+}
+
 var zeroHighZLine = regexp.MustCompile(`^\s*VPXORQ (Z(?:1[6-9]|2[0-9]|3[01])), (Z\d+), (Z\d+)\s*$`)
 var useHighReg = regexp.MustCompile(`\b[XYZ](1[6-9]|2[0-9]|3[01])\b`)
 

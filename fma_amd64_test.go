@@ -65,7 +65,7 @@ func withLayout(avx512, split, sp512 bool, f func()) {
 // layout the machine runs, and requires the same bits, forward and inverse,
 // in place and not. Kernels off, an FMA stage runs passScalarFMA, so this
 // holds every FMA kernel (interleaved at 256 and 512 bits, split at both
-// widths, radix 9, 10, 12, 15, 16 and 20, the frame plans) to cmulFMA.
+// widths, radix 6, 9, 10, 12, 15, 16 and 20, the frame plans) to cmulFMA.
 func TestFMAPassMatchesReference(t *testing.T) {
 	isolatePlans(t)
 	fmaKernelsHere(t)

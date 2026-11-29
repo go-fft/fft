@@ -99,7 +99,7 @@ func newSKConst512(inverse bool) *skConst512 {
 // rows [−ss, ss, −ss, ss] with ss = s·sin θ (s = −1 forward, +1 inverse).
 type skConst [skConstRows][4]float64
 
-const skConstRows = 23 + 2*len(r32Es)
+const skConstRows = 24 + 2*len(r32Es)
 
 var skFwd, skInv = newSKConst(false), newSKConst(true)
 
@@ -151,6 +151,8 @@ func newSKConst(inverse bool) *skConst {
 		c, sn := R32Trig(e)
 		t[23+2*q], t[24+2*q] = row(c), ss(sn)
 	}
+	// Radix 6 (512-bit FMA pass): [−ss, ss], ss = s·sin(2π/3).
+	t[23+2*len(r32Es)] = ss(0.8660254037844386467637231707529361834714026269051903140279)
 	return &t
 }
 
@@ -179,7 +181,12 @@ func stockhamSIMD(r int) bool {
 // on, radix-4 ones up to 1.21×, and 1.02–1.07× on Cascade Lake (2026-10-04,
 // see BENCHMARKS.md).
 func StockhamTwiddles(r, ido, l1 int, root []complex128) (fwd, conj []complex128) {
-	if !stockhamSIMD(r) || ido < 2 {
+	if r == 6 {
+		// Radix 6 has one kernel, the 512-bit FMA pass of a Zen 4.
+		if zmmMidKernel(6, ido, UseStockhamAVX512, AMDZen4) == nil {
+			return nil, nil
+		}
+	} else if !stockhamSIMD(r) || ido < 2 {
 		return nil, nil
 	}
 	if r == 16 {

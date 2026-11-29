@@ -38,7 +38,7 @@ var (
 	skPass256FMA = [21]skPassFn{2: skPass2AVX2FMA, 3: skPass3AVX2FMA, 4: skPass4AVX2FMA, 5: skPass5AVX2FMA, 8: skPass8AVX2FMA,
 		10: skPass10AVX2FMA, 12: skPass12AVX2FMA, 15: skPass15AVX2FMA, 16: skPass16AVX2FMA, 20: skPass20AVX2FMA, 9: csPass9AVX2FMA}
 	skPass512FMA    = [21]skPassFn{2: skPass2AVX512FMA, 4: skPass4AVX512FMA, 8: skPass8AVX512FMA}
-	skPassZMMMid    = [21]skPassFn{10: skPass10AVX512FMA, 12: skPass12AVX512FMA, 15: skPass15AVX512FMA, 20: skPass20AVX512FMA}
+	skPassZMMMid    = [21]skPassFn{6: skPass6AVX512FMA, 10: skPass10AVX512FMA, 12: skPass12AVX512FMA, 15: skPass15AVX512FMA, 20: skPass20AVX512FMA}
 	skBatch256FMA   = [9]skBatchFn{2: skBatch2AVX2FMA, 3: skBatch3AVX2FMA, 4: skBatch4AVX2FMA, 5: skBatch5AVX2FMA, 8: skBatch8AVX2FMA}
 	skStrided256FMA = [9]skStridedFn{4: skStrided4AVX2FMA, 8: skStrided8AVX2FMA}
 	skStrided512FMA = [9]skStridedFn{4: skStrided4AVX512FMA, 8: skStrided8AVX512FMA}
@@ -103,6 +103,9 @@ func skPass15AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape
 func skPass20AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
+
+//go:noescape
+func skPass6AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape
 func skPass16AVX2FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
