@@ -34,8 +34,12 @@ func fmaTableDefault() map[int]fmaChoice {
 // round ahead. Only the FMA plan changes: the Exact and NoFMA plans (and the
 // complex half of an RFFT of 2880 points under them) keep skFactorize's
 // factorization and so their bits. Every ordered factorization of 1080, 1920
-// and 2160 gained at most 4.0 % and keeps its plan. A nil t becomes a table
-// of this entry alone.
+// and 2160 gained at most 4.0 % with the radix-10/12 kernels alone; with the
+// radix-15 and radix-20 512-bit passes (skPass15AVX512FMA, skPass20AVX512FMA)
+// 1080 takes 15·3·3·8 (1.060x forward, 1.062x inverse) and 1920 takes
+// 12·20·8 (1.060x, 1.054x), same method; 2160 keeps 15·12·12, which the
+// radix-15 pass speeds up by itself (1.103x). A nil t becomes a table of these
+// entries alone.
 func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
 	if !on {
 		return t
@@ -44,6 +48,8 @@ func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
 		t = map[int]fmaChoice{}
 	}
 	t[1440] = fmaChoice{factors: []int{12, 10, 12}, fuse: fmaAll}
+	t[1080] = fmaChoice{factors: []int{15, 3, 3, 8}, fuse: fmaAll}
+	t[1920] = fmaChoice{factors: []int{12, 20, 8}, fuse: fmaAll}
 	return t
 }
 
