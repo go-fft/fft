@@ -786,3 +786,13 @@ Not measured on an Intel AVX-512 CPU, so the gate is `AMDZen4` only; the
 CI runners are not Zen 4, so `TestZMMMidRealPlans` (the 512-bit kernel
 really ran on real plans, through the `InterposeZMMMid` seam) is skipped
 there and `TestZMMMidRouting` holds the routing with recorders.
+
+The statement above that 1,440 has no routed pass is v0.49.1's. Since v0.50.0 the
+default FMA plan of complex128 1,440 on a Zen 4 with AVX-512 is factored
+12·10·12 instead of 3·3·8·20, so its radix-12 and radix-10 passes take these
+kernels: FFT 1,591.9 to 1,368.9 ns (1.163 times faster), IFFT 1.148 times, real
+FFT of 2,880 points 1.110 times, measured independently on a Ryzen 9 7950X;
+FFTW 3.3.10's AVX-512 build takes 1,360.8 ns, so go-fft is at parity, not below.
+The default bits of 1,440 change on Zen 4 (error 0.12 of the c2c bound 1.5);
+`Exact` and `NoFMA` plans keep the same factorization and bits, and no other
+length or CPU changes.

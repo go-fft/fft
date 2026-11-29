@@ -517,7 +517,10 @@ with the 512-bit split layout, 3–6% faster still; the one exception is the twi
 radix-10 and radix-12 middle passes of the default plans (ido ≥ 4), which an AMD Zen 4
 runs as 512-bit kernels, bit-identical to their AVX2 twins: whole plans of 1,080,
 1,920 and 2,160 points took 11.2%, 7.6% and 6.8% less time, inverse 9.2%, 7.1% and
-6.4%, 1,000 and 1,440 points having no such pass and staying flat; see docs/perf-history.md); the real-FFT untangle has an AVX2
+6.4%, 1,000 points having no such pass and staying flat; since v0.50.0 the
+default FMA plan of 1,440 points on a Zen 4 is factored 12·10·12 and takes these
+kernels too, 1.16 times faster, at parity with FFTW's AVX-512 build; see
+docs/perf-history.md); the real-FFT untangle has an AVX2
 kernel too. They keep the
 Go code's arithmetic order (separately rounded multiplies and adds, no FMA), so
 their results are **bit-identical** to the Go passes, and the tests compare
