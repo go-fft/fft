@@ -1,3 +1,5 @@
+//go:build amd64
+
 package fft
 
 // Measurement-only harness (branch exp/fftw-plans, never for main).

@@ -1,3 +1,5 @@
+//go:build linux && amd64
+
 package fft
 
 // Measurement-only (branch exp/fftw-plans). A slice whose pages are ALL the
