@@ -796,3 +796,18 @@ FFTW 3.3.10's AVX-512 build takes 1,360.8 ns, so go-fft is at parity, not below.
 The default bits of 1,440 change on Zen 4 (error 0.12 of the c2c bound 1.5);
 `Exact` and `NoFMA` plans keep the same factorization and bits, and no other
 length or CPU changes.
+
+The statements above that no 20-point pass runs at 512 bits and that the radix-20
+passes of 1,440 and 1,920 stay on their kernels are v0.49.1's. Since v0.51.0
+(go-fft#198, on go-asmgen v0.31.0) `Pass512` also emits radix 15 and radix 20,
+twiddled interleaved Stockham passes with FMA, bit-identical to the AVX2 FMA
+passes, with Z16 to Z31 zeroed before `VZEROUPPER`. On a Zen 4 with AVX-512 the
+default FMA plans use them: 1,080 is 15·3·3·8, 1,920 is 12·20·8, and 2,160 keeps
+15·12·12 with its radix-15 pass at 512 bits. Ratio of v0.50.0 time to v0.51.0
+time, independent re-measure on a Ryzen 9 7950X, one pinned core: FFT/IFFT 1,080
+1.047/1.048, 1,920 1.080/1.068, 2,160 1.108/1.099; RFFT 2,160 1.057, 3,840 1.059.
+Against FFTW 3.3.10's AVX-512 build in the same session (go-fft time over FFTW
+time): 1,080 1.111 to 1.062, 1,920 1.051 to 0.973 (faster than FFTW), 2,160 1.117
+to 1.007 (parity). The default bits change for 1,080, 1,920 and the real
+transforms through them; 2,160 keeps its bits; `Exact` and `NoFMA` plans and
+every other CPU are unchanged.
