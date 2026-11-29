@@ -811,3 +811,20 @@ time): 1,080 1.111 to 1.062, 1,920 1.051 to 0.973 (faster than FFTW), 2,160 1.11
 to 1.007 (parity). The default bits change for 1,080, 1,920 and the real
 transforms through them; 2,160 keeps its bits; `Exact` and `NoFMA` plans and
 every other CPU are unchanged.
+
+## v0.52.0: a 512-bit radix-6 pass for 1,080 points
+
+v0.52.0 (go-fft#200, a MINOR release, on go-asmgen v0.32.0) adds radix 6 to
+`Pass512` (twiddled, Z0 to Z15 only). On a Zen 4 with AVX-512 the default FMA plan
+of 1,080 points is now 15·6·12: the 512-bit radix-6 pass replaces the two 256-bit
+radix-3 passes of v0.51.0 (15·3·3·8), which took 39% of that plan. Ratio of
+v0.51.0 time to v0.52.0 time, independent re-measure on a Ryzen 9 7950X, one
+pinned core: FFT 1,080 1.098, IFFT 1.100, RFFT 2,160 1.081; 2,048 (0.991) and
+1,440 (0.998) are unchanged within rebuild noise (0.995 to 1.009). Against FFTW
+3.3.10's AVX-512 build in the same session (60 runs, FFTW median 1,090.5 ns, plan
+`t1fv_9_avx512` · `t2fv_10_avx512` · `n1fv_12_avx2`): 1,080 takes 0.94 of FFTW's
+time and wins 20 of 20 rounds. 1,080 was the last of the four composite lengths
+behind FFTW's AVX-512 build; all four are now at parity or ahead (go-fft time over
+FFTW time): 1,080 0.94, 1,920 0.973, 1,440 about 1.0, 2,160 1.007. The default
+bits of 1,080 change on Zen 4, within the stated error bound; `Exact` and `NoFMA`
+plans (same bits, same speed) and every other CPU are unchanged.
