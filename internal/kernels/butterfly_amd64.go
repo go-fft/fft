@@ -11,7 +11,8 @@ var useAVX2 = supportsAVX2()
 //
 // useAVX2 gates the Stockham AVX2 kernels (stockham_amd64.go).
 //
-//go:generate sh -c "cd asmgen/amd64 && GOFLAGS=-mod=mod go run gen.go && mv butterfly_amd64.s ../../butterfly_amd64.s && mv cpu_amd64.s ../../cpu_amd64.s && mv highz_amd64.s ../../highz_amd64.s"
+// The generator is run from generate.go, which has no architecture suffix so
+// that go generate does not skip it on a non-amd64 host.
 
 // These kernels ARE routed onto the FFT hot path (UseSIMDButterfly is true on
 // amd64): the packed SSE2 ADDPD/SUBPD compute the butterfly's re and im in one
