@@ -99,7 +99,7 @@ func newSKConst512(inverse bool) *skConst512 {
 // rows [−ss, ss, −ss, ss] with ss = s·sin θ (s = −1 forward, +1 inverse).
 type skConst [skConstRows][4]float64
 
-const skConstRows = 23 + 2*len(r32Es)
+const skConstRows = 24 + 2*len(r32Es)
 
 var skFwd, skInv = newSKConst(false), newSKConst(true)
 
@@ -151,6 +151,8 @@ func newSKConst(inverse bool) *skConst {
 		c, sn := R32Trig(e)
 		t[23+2*q], t[24+2*q] = row(c), ss(sn)
 	}
+	// Radix 6 (512-bit FMA pass): [−ss, ss], ss = s·sin(2π/3).
+	t[23+2*len(r32Es)] = ss(0.8660254037844386467637231707529361834714026269051903140279)
 	return &t
 }
 
@@ -179,11 +181,19 @@ func stockhamSIMD(r int) bool {
 // on, radix-4 ones up to 1.21×, and 1.02–1.07× on Cascade Lake (2026-10-04,
 // see BENCHMARKS.md).
 func StockhamTwiddles(r, ido, l1 int, root []complex128) (fwd, conj []complex128) {
-	if !stockhamSIMD(r) || ido < 2 {
+	if r == 6 {
+		// Radix 6 has one kernel, the 512-bit FMA pass of a Zen 4.
+		if zmmMidKernel(6, ido, UseStockhamAVX512, AMDZen4) == nil {
+			return nil, nil
+		}
+		if R6DupTwiddles {
+			return dupTwiddles(6, ido, l1, root)
+		}
+	} else if !stockhamSIMD(r) || ido < 2 {
 		return nil, nil
 	}
 	if r == 16 {
-		return radix16Twiddles(ido, l1, root)
+		return dupTwiddles(16, ido, l1, root)
 	}
 	n := len(root)
 	fwd = make([]complex128, (r-1)*ido)
@@ -632,12 +642,22 @@ func skTwLen(r, ido int) int {
 // radix 16 only runs up to 2048 points, and there it made the twiddled pass
 // 7% faster on Zen 3 (2026-10-05).
 func radix16Twiddles(ido, l1 int, root []complex128) (fwd, conj []complex128) {
+	return dupTwiddles(16, ido, l1, root)
+}
+
+// R6DupTwiddles makes the plans built while it is set give their radix-6
+// passes pre-duplicated twiddles (dupTwiddles); the pass picks its kernel
+// from the table it is handed. An experiment switch (go-fft/fft#162).
+var R6DupTwiddles bool
+
+// dupTwiddles is radix16Twiddles' layout for any radix r.
+func dupTwiddles(r, ido, l1 int, root []complex128) (fwd, conj []complex128) {
 	n := len(root)
-	fwd = make([]complex128, 2*15*ido)
+	fwd = make([]complex128, 2*(r-1)*ido)
 	conj = make([]complex128, len(fwd))
 	at, i0 := 0, 0
 	for _, g := range twGroups(ido) {
-		for j := 1; j < 16; j++ {
+		for j := 1; j < r; j++ {
 			for i := i0; i < i0+g; i++ {
 				w := root[(j*l1*i)%n]
 				fwd[at] = complex(real(w), real(w))

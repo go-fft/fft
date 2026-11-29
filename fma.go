@@ -58,7 +58,7 @@ func fmaOn(fma, available bool) bool { return fma && available }
 // there as the default one.
 func fmaRadix(r int) bool {
 	switch r {
-	case 2, 3, 4, 5, 8, 9, 10, 12, 15, 16, 20, 32:
+	case 2, 3, 4, 5, 6, 8, 9, 10, 12, 15, 16, 20, 32:
 		return true
 	}
 	return false
@@ -174,6 +174,8 @@ func bflyAnyFMA(y, x *[32]complex128, r int, s float64) {
 		copy(a[:r], x[:r])
 		bflyRFMA(&b, &a, r, s)
 		copy(y[:r], b[:r])
+	case 6:
+		bfly6FMA(y, x, s)
 	case 9:
 		var a, b [9]complex128
 		copy(a[:], x[:9])
@@ -194,6 +196,30 @@ func bflyAnyFMA(y, x *[32]complex128, r int, s float64) {
 		copy(a[:], x[:20])
 		comp2Bfly(&b, &a, comp2Maps[r], s)
 		copy(y[:20], b[:])
+	}
+}
+
+// bfly6FMA is the radix-6 butterfly, which only FMA plans have: the
+// prime-factor split 2x3 (two radix-3 butterflies over the inputs 0, 2, 4 and
+// 3, 5, 1, then three radix-2 ones, output (4·k1 + 3·k2) mod 6) with every
+// product of the radix-3 butterfly fused, operation for operation the 512-bit
+// kernel's (go-asmgen's comp6Bfly3).
+func bfly6FMA(y, x *[32]complex128, s float64) {
+	const sin120 = 0.8660254037844386467637231707529361834714026269051903140279
+	ss := s * sin120
+	b3 := func(x0, x1, x2 complex128) (y0, y1, y2 complex128) {
+		t1, t2 := x1+x2, x1-x2
+		y0 = x0 + t1
+		car, cai := math.FMA(-0.5, real(t1), real(x0)), math.FMA(-0.5, imag(t1), imag(x0))
+		y1 = complex(math.FMA(-ss, imag(t2), car), math.FMA(ss, real(t2), cai))
+		y2 = complex(math.FMA(ss, imag(t2), car), math.FMA(-ss, real(t2), cai))
+		return
+	}
+	var a, b [3]complex128
+	a[0], a[1], a[2] = b3(x[0], x[2], x[4])
+	b[0], b[1], b[2] = b3(x[3], x[5], x[1])
+	for k1 := range 3 {
+		y[4*k1%6], y[(4*k1+3)%6] = a[k1]+b[k1], a[k1]-b[k1]
 	}
 }
 
