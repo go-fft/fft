@@ -1,0 +1,54 @@
+1.21 1.45 1.51 3/3230 3430036
+screen1080.txt:0
+screen1440.txt:0
+screen1920.txt:0
+screen2160.txt:0
+=== RUN   TestPRFinal
+PRFINAL n=1080 FFT  default            median 1159.5 ns ratio 1.000 wins 0/15
+PRFINAL n=1080 FFT  10,3,3,12          median 1127.3 ns ratio 1.029 wins 15/15
+PRFINAL n=1080 FFT  10,12,9            median 1168.4 ns ratio 0.992 wins 1/15
+PRFINAL n=1080 FFT  10,9,12            median 1160.9 ns ratio 0.999 wins 4/15
+PRFINAL n=1080 FFT  12,10,9            median 1179.3 ns ratio 0.983 wins 0/15
+PRFINAL n=1080 IFFT default            median 1168.8 ns ratio 1.000 wins 0/15
+PRFINAL n=1080 IFFT 10,3,3,12          median 1143.1 ns ratio 1.022 wins 15/15
+PRFINAL n=1080 IFFT 10,12,9            median 1154.9 ns ratio 1.012 wins 15/15
+PRFINAL n=1080 IFFT 10,9,12            median 1161.7 ns ratio 1.006 wins 15/15
+PRFINAL n=1080 IFFT 12,10,9            median 1170.1 ns ratio 0.999 wins 4/15
+--- PASS: TestPRFinal (3.84s)
+PASS
+=== RUN   TestPRFinal
+PRFINAL n=1440 FFT  default            median 1577.3 ns ratio 1.000 wins 0/15
+PRFINAL n=1440 FFT  10,12,12           median 1371.3 ns ratio 1.150 wins 15/15
+PRFINAL n=1440 FFT  12,10,12           median 1355.8 ns ratio 1.163 wins 15/15
+PRFINAL n=1440 FFT  12,12,10           median 1470.5 ns ratio 1.073 wins 15/15
+PRFINAL n=1440 FFT  12,5,3,8           median 1448.5 ns ratio 1.089 wins 15/15
+PRFINAL n=1440 IFFT default            median 1580.7 ns ratio 1.000 wins 0/15
+PRFINAL n=1440 IFFT 10,12,12           median 1370.2 ns ratio 1.154 wins 15/15
+PRFINAL n=1440 IFFT 12,10,12           median 1355.0 ns ratio 1.167 wins 15/15
+PRFINAL n=1440 IFFT 12,12,10           median 1465.1 ns ratio 1.079 wins 15/15
+PRFINAL n=1440 IFFT 12,5,3,8           median 1447.2 ns ratio 1.092 wins 15/15
+--- PASS: TestPRFinal (4.79s)
+PASS
+=== RUN   TestPRFinal
+PRFINAL n=1920 FFT  default            median 1861.8 ns ratio 1.000 wins 0/15
+PRFINAL n=1920 FFT  10,12,16           median 1817.0 ns ratio 1.025 wins 15/15
+PRFINAL n=1920 FFT  12,10,16           median 1823.0 ns ratio 1.021 wins 15/15
+PRFINAL n=1920 FFT  12,8,20            median 1858.8 ns ratio 1.002 wins 13/15
+PRFINAL n=1920 IFFT default            median 1867.2 ns ratio 1.000 wins 0/15
+PRFINAL n=1920 IFFT 10,12,16           median 1803.3 ns ratio 1.035 wins 15/15
+PRFINAL n=1920 IFFT 12,10,16           median 1812.0 ns ratio 1.030 wins 15/15
+PRFINAL n=1920 IFFT 12,8,20            median 1852.3 ns ratio 1.008 wins 14/15
+--- PASS: TestPRFinal (4.91s)
+PASS
+=== RUN   TestPRFinal
+PRFINAL n=2160 FFT  default            median 2412.1 ns ratio 1.000 wins 0/15
+PRFINAL n=2160 FFT  12,5,3,12          median 2319.7 ns ratio 1.040 wins 15/15
+PRFINAL n=2160 FFT  12,3,5,12          median 2335.9 ns ratio 1.033 wins 15/15
+PRFINAL n=2160 FFT  12,15,12           median 2359.5 ns ratio 1.022 wins 15/15
+PRFINAL n=2160 IFFT default            median 2405.7 ns ratio 1.000 wins 0/15
+PRFINAL n=2160 IFFT 12,5,3,12          median 2312.6 ns ratio 1.040 wins 15/15
+PRFINAL n=2160 IFFT 12,3,5,12          median 2335.7 ns ratio 1.030 wins 15/15
+PRFINAL n=2160 IFFT 12,15,12           median 2364.0 ns ratio 1.018 wins 15/15
+--- PASS: TestPRFinal (6.25s)
+PASS
+1.44 1.49 1.52 2/3228 3430644

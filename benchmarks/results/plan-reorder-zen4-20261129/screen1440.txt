@@ -1,0 +1,29 @@
+=== RUN   TestPRScreen
+PRDEFAULT n=1440 3,3,8,20 1594.2 ns (1099 candidates)
+PRSCREEN n=1440 10,12,12               1348.4 ns ratio 1.182
+PRSCREEN n=1440 12,10,12               1355.9 ns ratio 1.176
+PRSCREEN n=1440 12,5,3,8               1451.8 ns ratio 1.098
+PRSCREEN n=1440 5,8,3,12               1454.6 ns ratio 1.096
+PRSCREEN n=1440 12,3,5,8               1462.0 ns ratio 1.090
+PRSCREEN n=1440 12,12,10               1475.9 ns ratio 1.080
+PRSCREEN n=1440 5,3,12,8               1476.9 ns ratio 1.079
+PRSCREEN n=1440 12,15,8                1478.2 ns ratio 1.078
+PRSCREEN n=1440 10,3,4,12              1481.6 ns ratio 1.076
+PRSCREEN n=1440 8,5,3,12               1486.3 ns ratio 1.073
+PRSCREEN n=1440 10,4,3,12              1490.0 ns ratio 1.070
+PRSCREEN n=1440 5,3,8,12               1493.3 ns ratio 1.068
+PRSCREEN n=1440 15,12,8                1504.3 ns ratio 1.060
+PRSCREEN n=1440 5,12,3,8               1505.3 ns ratio 1.059
+PRSCREEN n=1440 10,12,3,4              1507.0 ns ratio 1.058
+PRSCREEN n=1440 12,10,3,4              1508.1 ns ratio 1.057
+PRSCREEN n=1440 10,3,3,16              1517.2 ns ratio 1.051
+PRSCREEN n=1440 8,3,5,12               1520.3 ns ratio 1.049
+PRSCREEN n=1440 10,3,12,4              1521.7 ns ratio 1.048
+PRSCREEN n=1440 3,5,12,8               1526.2 ns ratio 1.045
+PRSCREEN n=1440 12,3,10,4              1529.2 ns ratio 1.042
+PRSCREEN n=1440 8,3,3,20               1532.5 ns ratio 1.040
+PRSCREEN n=1440 3,8,5,12               1533.2 ns ratio 1.040
+PRSCREEN n=1440 3,5,8,12               1535.8 ns ratio 1.038
+PRSCREEN n=1440 5,3,3,4,8              1545.6 ns ratio 1.031
+--- PASS: TestPRScreen (46.68s)
+PASS
