@@ -20,7 +20,31 @@ func znFMABind(st []skStage) znBinder {
 
 // fmaTableDefault is fmaTableAMD64 for this machine.
 func fmaTableDefault() map[int]fmaChoice {
-	return zen4FMATable(fmaTableAMD64(kernels.UseStockhamSplit512, kernels.UseStockhamSplit && !kernels.IntelCPU), kernels.AMDZen4)
+	t := zen4FMATable(fmaTableAMD64(kernels.UseStockhamSplit512, kernels.UseStockhamSplit && !kernels.IntelCPU), kernels.AMDZen4)
+	return zen4Zmm512FMATable(t, kernels.AMDZen4 && kernels.UseStockhamAVX512)
+}
+
+// zen4Zmm512FMATable adds to t, on a Zen 4 with AVX-512 (the gate of
+// kernels' zmmMidKernel), complex 1440 as 12·10·12 with every pass fused: a
+// radix-12 and a radix-10 pass where the 512-bit middle kernels serve them
+// (twiddled, ido >= 4), the last pass staying 256 bits wide. comp2Factors,
+// tuned before that route existed, ends 1440 with 3·3·8·20, none of whose
+// passes is eligible. Measured on a Ryzen 9 7950X, one pinned core, fifteen
+// interleaved rotated rounds, FMA plans: 1.163x forward, 1.167x inverse, every
+// round ahead. Only the FMA plan changes: the Exact and NoFMA plans (and the
+// complex half of an RFFT of 2880 points under them) keep skFactorize's
+// factorization and so their bits. Every ordered factorization of 1080, 1920
+// and 2160 gained at most 4.0 % and keeps its plan. A nil t becomes a table
+// of this entry alone.
+func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
+	if !on {
+		return t
+	}
+	if t == nil {
+		t = map[int]fmaChoice{}
+	}
+	t[1440] = fmaChoice{factors: []int{12, 10, 12}, fuse: fmaAll}
+	return t
 }
 
 // zen4FMATable is znFMATable's table on a Zen 4: complex 1024 takes the

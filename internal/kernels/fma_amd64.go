@@ -54,7 +54,8 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 // 0.73x (radix 10, 1080 points), 0.80x (radix 12, 1920), 0.79x (radix 12,
 // 2160) in median time per call (BenchmarkZMMMidPass); whole default plans,
 // forward: 1080 -11.2 %, 1920 -7.6 %, 2160 -6.8 % (inverse -9.2 %, -7.1 %,
-// -6.4 %), 1000 and 1440 flat. The kernels zero Z16..Z31 before they return:
+// -6.4 %), 1000 flat; 1440 takes a plan that has such passes (fma_amd64.go,
+// zen4Zmm512FMATable). The kernels zero Z16..Z31 before they return:
 // VZEROUPPER leaves them dirty, and on a Zen 4 that slowed the code that
 // followed in the same process by 1.3 to 1.9 %. Gated to Zen 4: it was
 // measured nowhere else (go-fft/fft#162 gates its other 512-bit kernels the
