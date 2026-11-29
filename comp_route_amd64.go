@@ -32,26 +32,6 @@ var comp2On = kernels.UseStockhamAVX2 && !kernels.IntelCPU
 // machine.
 var hswCompOn = kernels.UseStockhamAVX2 && kernels.IntelCPU
 
-// zen4Zmm512On enables zen4Zmm512Table: the AVX-512 kernels on an AMD Zen 4,
-// where the radix-10 and radix-12 passes that are twiddled with ido >= 4 run
-// 512 bits wide (zmmMidKernel). A variable so the tests can take both routes
-// on any machine.
-var zen4Zmm512On = kernels.UseStockhamAVX512 && kernels.AMDZen4
-
-// zen4Zmm512Table lists the lengths whose factorization puts the radix-10 and
-// radix-12 passes where the 512-bit kernels serve them (every pass but the
-// last, which has ido = 1 and stays 256 bits wide). comp2Factors, tuned before
-// that route existed, ends 1440 with 3·3·8·20, no pass of which is eligible;
-// 12·10·12 ran 1.163× as fast (FFT) and 1.167× (IFFT), median of 15 rotated
-// rounds on a Zen 4 7950X, one pinned core, all 15 rounds ahead. Every
-// ordered factorization of 1080, 1440, 1920 and 2160 into radices 2, 3, 4, 5,
-// 8, 9, 10, 12, 15, 16, 20 (at most five passes) was timed; the best
-// candidate of 1080, 1920 and 2160 gained 2.2–4.0 %, under the 5 % a change
-// of route needs, so those keep comp2Factors' choice.
-var zen4Zmm512Table = map[int][]int{
-	1440: {12, 10, 12},
-}
-
 // compFactorize is skFactorize past radix16Table: on Haswell, hswE11Factors;
 // on AMD zmCompTable, else zmPow2Tail, else comp2Factors, on Intel
 // hswComp2Factors; where those give none, on Intel a composite's radix-12
@@ -61,9 +41,6 @@ func compFactorize(n int) []int { return csRadix9For(csCompFactorize(n), csRadix
 
 // csCompFactorize is compFactorize before csRadix9For.
 func csCompFactorize(n int) []int {
-	if f := zen4Zmm512Table[n]; zen4Zmm512On && f != nil {
-		return slices.Clone(f)
-	}
 	if f := hswE11Factors(n, hswE11On); f != nil {
 		return f
 	}
