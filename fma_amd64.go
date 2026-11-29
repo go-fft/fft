@@ -26,7 +26,7 @@ func fmaTableDefault() map[int]fmaChoice {
 
 // zen4Zmm512FMATable adds to t, on a Zen 4 with AVX-512 (the gate of
 // kernels' zmmMidKernel), complex 1440 as 12·10·12 with every pass fused: a
-// radix-12 and a radix-10 pass where the 512-bit middle kernels serve them
+// radix-12 and a radix-10 pass (radix 15 and 20 for 1080 and 1920, below) where the 512-bit middle kernels serve them
 // (twiddled, ido >= 4), the last pass staying 256 bits wide. comp2Factors,
 // tuned before that route existed, ends 1440 with 3·3·8·20, none of whose
 // passes is eligible. Measured on a Ryzen 9 7950X, one pinned core, fifteen
