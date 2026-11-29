@@ -45,7 +45,7 @@ func TestZMMMidKernelSelection(t *testing.T) {
 	}
 }
 
-// TestZMMMidRouting: StockhamPassFMA hands a radix-10 or -12 twiddled pass to
+// TestZMMMidRouting: StockhamPassFMA hands a radix-6, -10 or -12 twiddled pass to
 // the 512-bit kernel, with the 512-bit constants of its direction, exactly
 // when the CPU is a Zen 4 with AVX-512, and keeps every other pass on its
 // AVX2 FMA kernel. The kernels are replaced by recorders, so this runs, and
@@ -67,7 +67,30 @@ func TestZMMMidRouting(t *testing.T) {
 	for _, r := range []int{8, 10, 12} {
 		skPass256FMA[r] = rec("avx2")
 	}
-	skPassZMMMid[10], skPassZMMMid[12] = rec("zmm"), rec("zmm")
+	skPassZMMMid[6], skPassZMMMid[10], skPassZMMMid[12] = rec("zmm"), rec("zmm"), rec("zmm")
+	UseStockhamAVX2 = true
+
+	// Radix 6 has the 512-bit kernel only: off its route, or with the AVX2
+	// kernels off (the switch the tests use to get the Go reference), no
+	// kernel runs and the pass is reported as not done.
+	for _, c := range []struct {
+		avx2, avx512, zen4 bool
+		ido                int
+		what               string
+	}{
+		{true, true, false, 12, "not a Zen 4"},
+		{true, false, true, 12, "AVX-512 off"},
+		{true, true, true, 3, "ido below four"},
+		{true, true, true, 1, "final pass"},
+		{false, true, true, 12, "AVX2 kernels off"},
+	} {
+		UseStockhamAVX2, UseStockhamAVX512, AMDZen4 = c.avx2, c.avx512, c.zen4
+		got = nil
+		buf := make([]complex128, 6*c.ido*5)
+		if StockhamPassFMA(6, c.ido, 5, buf, buf, make([]complex128, skTwLen(6, c.ido)), false, false) || len(got) != 0 {
+			t.Errorf("radix 6, %s: reported done, %d kernels ran", c.what, len(got))
+		}
+	}
 	UseStockhamAVX2 = true
 
 	run := func(r, ido, l1 int, inverse bool) call {
@@ -92,6 +115,9 @@ func TestZMMMidRouting(t *testing.T) {
 		{true, true, 12, 20, 8, false, "zmm"},
 		{true, true, 12, 12, 15, true, "zmm"},
 		{true, true, 12, 4, 1, false, "zmm"},
+		{true, true, 6, 12, 15, false, "zmm"},
+		{true, true, 6, 12, 15, true, "zmm"},
+		{true, true, 6, 180, 1, false, "zmm"},
 		{true, true, 12, 3, 5, false, "avx2"}, // ido < 4
 		{true, true, 8, 20, 9, false, "avx2"}, // no 512-bit kernel for radix 8 here
 		{true, false, 10, 12, 9, false, "avx2"},

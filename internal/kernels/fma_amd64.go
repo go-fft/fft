@@ -5,8 +5,9 @@ package kernels
 // StockhamPassLayout, StockhamBatchPass, StockhamStrided) check for check and
 // selects the FMA twin of the kernel that one would run, at the same width,
 // with one exception: on a Zen 4 with AVX-512, StockhamPassFMA runs the
-// twiddled radix-10, -12, -15 and -20 middle passes (ido >= 4) on 512-bit kernels
-// (zmmMidKernel; bit-identical to their AVX2 twins). The default functions are
+// twiddled radix-6, -10, -12, -15 and -20 middle passes (ido >= 4) on 512-bit kernels
+// (zmmMidKernel; bit-identical to their AVX2 twins, and radix 6, which has
+// none, to the Go pass). The default functions are
 // left as they were, so the default plans' path is unchanged. They report
 // false exactly when their counterparts do, when the AVX2 kernels are off, and
 // the fft package then runs the Go reference pass with fused products
@@ -50,12 +51,13 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 
 // stockhamPass6FMA runs a twiddled radix-6 pass on its only kernel, the
 // 512-bit FMA pass of a Zen 4 (ido >= 4), and reports false for any other
-// pass or machine: the Go reference pass then runs the same fused butterfly
+// pass or machine, and, like every entry point here, when the AVX2 kernels are
+// off: the Go reference pass then runs the same fused butterfly
 // (bfly6FMA), as it does on a plan built where the kernel was off, which has
 // no table for it (StockhamTwiddles).
 func stockhamPass6FMA(ido, l1 int, cc, ch, tw []complex128, inverse bool) bool {
 	fn := zmmMidKernel(6, ido, UseStockhamAVX512, AMDZen4)
-	if fn == nil || len(tw) < skTwLen(6, ido) {
+	if !UseStockhamAVX2 || fn == nil || len(tw) < skTwLen(6, ido) {
 		return false
 	}
 	if l1 < 1 {
@@ -68,10 +70,11 @@ func stockhamPass6FMA(ido, l1 int, cc, ch, tw []complex128, inverse bool) bool {
 	return true
 }
 
-// zmmMidKernel returns the 512-bit FMA kernel of a radix-10, -12, -15 or -20
+// zmmMidKernel returns the 512-bit FMA kernel of a radix-6, -10, -12, -15 or -20
 // twiddled pass (ido >= 4) on a Zen 4, nil for any other pass or CPU. These
 // kernels run four points per ZMM register around the AVX2 kernels' own
-// butterflies, so their bits are the AVX2 FMA kernels' (TestZMMMidMatchesAVX2);
+// butterflies, so their bits are the AVX2 FMA kernels' (TestZMMMidMatchesAVX2;
+// radix 6 has no AVX2 kernel, stays in Z0..Z15 and matches the Go pass);
 // they do not spill, where the YMM radix-12 kernel spills eight values per
 // point group. Measured on a Ryzen 9 7950X, one pass against its AVX2 twin:
 // 0.73x (radix 10, 1080 points), 0.80x (radix 12, 1920), 0.79x (radix 12,
@@ -92,7 +95,7 @@ func zmmMidKernel(r, ido int, avx512, zen4 bool) skPassFn {
 	return skPassZMMMid[r]
 }
 
-// InterposeZMMMid makes every 512-bit radix-10, -12, -15 and -20 middle kernel report
+// InterposeZMMMid makes every 512-bit radix-6, -10, -12, -15 and -20 middle kernel report
 // its call (radix, ido, l1) to rec before it runs, and returns the function
 // that restores the kernels. It exists so a test of a whole plan can assert
 // that the 512-bit kernel really ran on the real path (the entries of the
