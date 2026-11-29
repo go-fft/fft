@@ -51,11 +51,11 @@ func StockhamPassFMA(r, ido, l1 int, cc, ch, tw []complex128, inverse, wide bool
 // stockhamPass6FMA runs a twiddled radix-6 pass on its only kernel, the
 // 512-bit FMA pass of a Zen 4 (ido >= 4), and reports false for any other
 // pass or machine: the Go reference pass then runs the same fused butterfly
-// (bfly6FMA). The table it is handed tells the kernel: 5·ido entries, or
-// 10·ido pre-duplicated ones (R6DupTwiddles).
+// (bfly6FMA), as it does on a plan built where the kernel was off, which has
+// no table for it (StockhamTwiddles).
 func stockhamPass6FMA(ido, l1 int, cc, ch, tw []complex128, inverse bool) bool {
 	fn := zmmMidKernel(6, ido, UseStockhamAVX512, AMDZen4)
-	if fn == nil || len(tw) < 5*ido {
+	if fn == nil || len(tw) < skTwLen(6, ido) {
 		return false
 	}
 	if l1 < 1 {
@@ -63,9 +63,6 @@ func stockhamPass6FMA(ido, l1 int, cc, ch, tw []complex128, inverse bool) bool {
 	}
 	n := 6 * ido * l1
 	_, _ = cc[n-1], ch[n-1] // the kernel trusts these lengths
-	if len(tw) >= 10*ido {
-		fn = skPass6DupAVX512FMA
-	}
 	k512, _, _ := stockhamKernels(6, 512, inverse)
 	fn(&cc[0], &ch[0], &tw[0], k512, ido, l1)
 	return true

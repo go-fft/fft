@@ -32,6 +32,9 @@ func TestZMMMidKernelSelection(t *testing.T) {
 		{15, 12, true, true, skPass15AVX512FMA, "radix 15, ido 12"},
 		{20, 20, true, true, skPass20AVX512FMA, "radix 20, ido 20"},
 		{9, 20, true, true, nil, "radix 9 has no kernel here"},
+		{6, 12, true, true, skPass6AVX512FMA, "radix 6, ido 12"},
+		{6, 3, true, true, nil, "radix 6, ido below four"},
+		{6, 12, true, false, nil, "radix 6, not a Zen 4"},
 		{21, 20, true, true, nil, "radix beyond the table"},
 		{32, 20, true, true, nil, "radix 32 beyond the table"},
 	} {
@@ -140,7 +143,7 @@ func TestInterposeZMMMid(t *testing.T) {
 	}
 	restore()
 	for r := range skPassZMMMid {
-		if (skPassZMMMid[r] != nil) != (r == 10 || r == 12 || r == 15 || r == 20) {
+		if (skPassZMMMid[r] != nil) != (r == 6 || r == 10 || r == 12 || r == 15 || r == 20) {
 			t.Errorf("restore: entry %d wrong", r)
 		}
 	}

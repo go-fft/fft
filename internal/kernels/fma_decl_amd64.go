@@ -108,9 +108,6 @@ func skPass20AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 func skPass6AVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape
-func skPass6DupAVX512FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
-
-//go:noescape
 func skPass16AVX2FMA(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape

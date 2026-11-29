@@ -38,7 +38,12 @@ func fmaTableDefault() map[int]fmaChoice {
 // radix-15 and radix-20 512-bit passes (skPass15AVX512FMA, skPass20AVX512FMA)
 // 1080 takes 15·3·3·8 (1.060x forward, 1.062x inverse) and 1920 takes
 // 12·20·8 (1.060x, 1.054x), same method; 2160 keeps 15·12·12, which the
-// radix-15 pass speeds up by itself (1.103x). A nil t becomes a table of these
+// radix-15 pass speeds up by itself (1.103x). With the 512-bit radix-6 pass
+// (skPass6AVX512FMA) 1080 takes 15·6·12: its two 256-bit radix-3 passes, 217
+// and 222 ns of the plan's 1124, become one 512-bit pass of 254 ns, and the
+// last pass a radix-12 one (317 ns against radix 8's 235): 1.112x forward and
+// 1.108x inverse over 15·3·3·8, same method, 0.92x FFTW 3.3.10's AVX-512 build
+// in the same session (6·15·12 gave 1.080x). A nil t becomes a table of these
 // entries alone.
 func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
 	if !on {
@@ -48,7 +53,7 @@ func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
 		t = map[int]fmaChoice{}
 	}
 	t[1440] = fmaChoice{factors: []int{12, 10, 12}, fuse: fmaAll}
-	t[1080] = fmaChoice{factors: []int{15, 3, 3, 8}, fuse: fmaAll}
+	t[1080] = fmaChoice{factors: []int{15, 6, 12}, fuse: fmaAll}
 	t[1920] = fmaChoice{factors: []int{12, 20, 8}, fuse: fmaAll}
 	return t
 }
