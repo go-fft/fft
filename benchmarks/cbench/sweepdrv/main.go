@@ -26,6 +26,20 @@ func load1() string {
 	return strings.Fields(string(b))[0]
 }
 
+// caseKeys returns the -only list, or the whole sweep when it is empty.
+func caseKeys(only string) []string {
+	if only != "" {
+		return strings.Split(only, ",")
+	}
+	var keys []string
+	for _, n := range []int{64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536,
+		1000, 1080, 1296, 1440, 1920, 2160, 3000, 6000, 10000, 47, 1009, 10007} {
+		keys = append(keys, fmt.Sprintf("c2c:%d", n))
+	}
+	return append(keys, "r2c:1125", "r2c:2160", "r2c:4096", "r2cone:1125", "2d:256", "spec:16384",
+		"c2c32:1000", "c2c32:1080", "c2c32:6000")
+}
+
 func main() {
 	goBin := flag.String("go", "", "gosweep binary")
 	f2 := flag.String("fftw2", "", "fftw_sweep avx2 binary")
@@ -39,16 +53,7 @@ func main() {
 	wisdir := flag.String("wis", "", "wisdom directory")
 	flag.Parse()
 
-	keys := strings.Split(*only, ",")
-	if *only == "" {
-		keys = nil
-		for _, n := range []int{64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536,
-			1000, 1080, 1296, 1440, 1920, 2160, 3000, 6000, 10000, 47, 1009, 10007} {
-			keys = append(keys, fmt.Sprintf("c2c:%d", n))
-		}
-		keys = append(keys, "r2c:1125", "r2c:2160", "r2c:4096", "r2cone:1125", "2d:256", "spec:16384",
-			"c2c32:1000", "c2c32:1080", "c2c32:6000")
-	}
+	keys := caseKeys(*only)
 	res := map[string]map[string][]float64{}
 	run := func(core string, bin string, args ...string) float64 {
 		cmd := exec.Command("taskset", append([]string{"-c", core, bin}, args...)...)
