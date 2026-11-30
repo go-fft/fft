@@ -79,3 +79,35 @@ func TestFusedComplex128RoutesPrepare(t *testing.T) {
 		}
 	}
 }
+
+// TestFusedCRoutePrepare: the route of the small complex128 kernels names 64 or
+// 128 only when that length's flag is on, on every platform.
+func TestFusedCRoutePrepare(t *testing.T) {
+	isolatePlans(t)
+	defer func(a, b bool) { fused64Enabled, fused128Enabled = a, b }(fused64Enabled, fused128Enabled)
+	fused64Enabled, fused128Enabled = true, true
+	for _, n := range []int{63, 64, 65, 127, 128, 129, 256} {
+		want := 0
+		if n == 64 || n == 128 {
+			want = n
+		}
+		if got := fusedCRoute(n); got != want {
+			t.Errorf("fusedCRoute(%d) = %d with the flags on, want %d", n, got, want)
+		}
+	}
+	fused64Enabled, fused128Enabled = false, false
+	for _, n := range []int{64, 128} {
+		if got := fusedCRoute(n); got != 0 {
+			t.Errorf("fusedCRoute(%d) = %d with the flags off", n, got)
+		}
+	}
+	// A plan built with the flags on off amd64 falls back to its passes.
+	fused64Enabled, fused128Enabled = true, true
+	for _, n := range []int{64, 128} {
+		x := accComplexF64(n, 4)
+		got := NewPlan(n).FFT(make([]complex128, n), x)
+		if e := errC(got, ddDFT(cddFromC(x), false)); e > accBound["c2c"]*eps64*7 {
+			t.Errorf("%d points with the route forced: error %.3g", n, e)
+		}
+	}
+}

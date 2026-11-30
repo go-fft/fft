@@ -1,0 +1,378 @@
+package fft
+
+import (
+	"fmt"
+	"math"
+	"testing"
+
+	"github.com/go-fft/fft/internal/kernels"
+)
+
+// The small fused complex128 kernels (64 = 16x4 and 128 = 16x8 points) run where
+// AVX-512 F and DQ do and their gates are set (a Zen 4); they report false
+// elsewhere.
+
+// fusedCCase is one small kernel as the tests see it: A x B points, its gates
+// and its entry points.
+type fusedCCase struct {
+	n, a, b int
+	on      *bool // the kernel's gate
+	enabled *bool // the plan route's
+	prepare func()
+	run     func(dst, src []complex128, inv bool) bool
+	table   func(inv bool) []float64
+	routed  func(p *Plan) bool
+}
+
+var fusedCCases = []fusedCCase{
+	{64, 16, 4, &kernels.Fused64On, &fused64Enabled, kernels.Fused64Prepare,
+		func(dst, src []complex128, inv bool) bool {
+			return kernels.Fused64((*[64]complex128)(dst), (*[64]complex128)(src), inv)
+		}, kernels.Fused64Table, func(p *Plan) bool { return p.f64 }},
+	{128, 16, 8, &kernels.Fused128On, &fused128Enabled, kernels.Fused128Prepare,
+		func(dst, src []complex128, inv bool) bool {
+			return kernels.Fused128((*[128]complex128)(dst), (*[128]complex128)(src), inv)
+		}, kernels.Fused128Table, func(p *Plan) bool { return p.f128 }},
+}
+
+// forFusedC runs f once per small kernel, as a subtest.
+func forFusedC(t *testing.T, f func(t *testing.T, c fusedCCase)) {
+	for _, c := range fusedCCases {
+		c := c
+		t.Run(fmt.Sprint(c.n), func(t *testing.T) { f(t, c) })
+	}
+}
+
+// enable turns the kernel's own gate on for a test on any AVX-512 host and
+// restores it.
+func (c fusedCCase) enable(t testing.TB) {
+	t.Helper()
+	skipNoFused(t)
+	isolatePlans(t)
+	c.prepare()
+	old := *c.on
+	*c.on = true
+	t.Cleanup(func() { *c.on = old })
+}
+
+// force turns the plan route on (and the default's fusing where the CPU has
+// FMA3) for a test, and restores them.
+func (c fusedCCase) force(t testing.TB) {
+	t.Helper()
+	isolatePlans(t)
+	e, a, d := *c.enabled, fmaAvailable, defaultFuses
+	t.Cleanup(func() { *c.enabled, fmaAvailable, defaultFuses = e, a, d })
+	*c.enabled, fmaAvailable, defaultFuses = true, kernels.UseFMA, true
+}
+
+// must runs the kernel and fails the test if it refuses.
+func (c fusedCCase) must(t testing.TB, dst, src []complex128, inv bool) {
+	t.Helper()
+	if !c.run(dst, src, inv) {
+		t.Fatalf("the fused %d kernel refused with its gate on", c.n)
+	}
+}
+
+func (c fusedCCase) bound() float64 { return accBound["c2c"] * eps64 * math.Log2(float64(c.n)) }
+
+// TestFusedCAccuracy holds the kernels, both directions, to the c2c bound
+// against the double-double oracle on random data, an impulse, a constant, a tone
+// and data over many binades.
+func TestFusedCAccuracy(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.enable(t)
+		n := c.n
+		inputs := map[string][]complex128{}
+		for seed := uint64(1); seed <= 6; seed++ {
+			inputs["random"+string(rune('0'+seed))] = accComplexF64(n, seed)
+		}
+		imp := make([]complex128, n)
+		imp[1] = 1
+		inputs["impulse"] = imp
+		cst := make([]complex128, n)
+		tone := make([]complex128, n)
+		wide := make([]complex128, n)
+		f := randSeq(n, 77)
+		for i := range cst {
+			cst[i] = complex(0.75, -0.25)
+			tone[i] = complex(math.Cos(2*math.Pi*5*float64(i)/float64(n)), math.Sin(2*math.Pi*5*float64(i)/float64(n)))
+			wide[i] = complex(f()*math.Exp2(float64(i%40-20)), f()*math.Exp2(float64((i*7)%40-20)))
+		}
+		inputs["constant"], inputs["tone"], inputs["wide"] = cst, tone, wide
+		for name, x := range inputs {
+			for _, inv := range []bool{false, true} {
+				want := ddDFT(cddFromC(x), inv)
+				got := make([]complex128, n)
+				c.must(t, got, x, inv)
+				if e := errC(got, want); e > c.bound() {
+					t.Errorf("%s inverse=%v: relative RMS error %.3g, above the bound %.3g", name, inv, e, c.bound())
+				}
+			}
+		}
+	})
+}
+
+// fusedCImpulseCap is the largest absolute error of any output of any impulse, 1
+// or i at any position: the transform of an impulse is a row of roots of unity,
+// so every table entry and every in-register constant is read by some impulse
+// with both parts nonzero. TestFusedCImpulses logs the worst observed; with the
+// cap at 2e-15 a twiddle off by 1e-14 anywhere fails (the mutation test proves it).
+const fusedCImpulseCap = 2e-15
+
+// worstImpulse is the largest absolute error over the impulses at the given
+// positions (nil: all), 1 and i, one direction, and where it was.
+func (c fusedCCase) worstImpulse(t testing.TB, inv bool, positions []int) (worst float64, at [2]int) {
+	t.Helper()
+	n := c.n
+	roots := ddRoots(n) // roots[k] = exp(-2πik/n)
+	if positions == nil {
+		for j := 0; j < n; j++ {
+			positions = append(positions, j)
+		}
+	}
+	x := make([]complex128, n)
+	got := make([]complex128, n)
+	for _, j := range positions {
+		for _, unit := range []int{0, 1} {
+			x[j] = 1
+			if unit == 1 {
+				x[j] = 1i
+			}
+			c.must(t, got, x, inv)
+			x[j] = 0
+			for k := 0; k < n; k++ {
+				w := roots[(j*k)%n]
+				wr, wi := w.re, w.im
+				if inv {
+					wi = ddNeg(wi)
+				}
+				if unit == 1 { // times i: (wr + i wi) i = -wi + i wr
+					wr, wi = ddNeg(wi), wr
+				}
+				dr := (real(got[k]) - wr.hi) - wr.lo
+				di := (imag(got[k]) - wi.hi) - wi.lo
+				if e := math.Max(math.Abs(dr), math.Abs(di)); e > worst {
+					worst, at = e, [2]int{j, k}
+				}
+			}
+		}
+	}
+	return
+}
+
+// TestFusedCImpulses: every unit impulse (1 and i), both directions, against the
+// exact root of unity it must produce, to fusedCImpulseCap.
+func TestFusedCImpulses(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.enable(t)
+		for _, inv := range []bool{false, true} {
+			w, at := c.worstImpulse(t, inv, nil)
+			t.Logf("inverse=%v: worst absolute error %.3g at impulse %d, output %d", inv, w, at[0], at[1])
+			if w > fusedCImpulseCap {
+				t.Errorf("inverse=%v: impulse %d, output %d: error %.3g above the cap %.3g", inv, at[0], at[1], w, fusedCImpulseCap)
+			}
+		}
+	})
+}
+
+// TestFusedCImpulseMutation: a table entry off by 1e-14 fails the impulse test
+// at the columns that read it; one off by an ulp passes. EVERY entry of each
+// table is mutated (the tables are small): entry (group g, k1, lane l) is read
+// by the impulses at positions B*a + 4g + l.
+func TestFusedCImpulseMutation(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.enable(t)
+		for _, inv := range []bool{false, true} {
+			tab := c.table(inv)
+			if want := c.b / 4 * (c.a - 1) * 16; len(tab) != want {
+				t.Fatalf("the table is %d floats, not %d", len(tab), want)
+			}
+			for idx := range tab {
+				entry, within := idx/16, idx%16
+				g := entry / (c.a - 1)
+				lane := (within % 8) / 2
+				var pos []int
+				for a := 0; a < c.a; a++ {
+					pos = append(pos, c.b*a+4*g+lane)
+				}
+				saved := tab[idx]
+				tab[idx] = saved + 1e-14
+				w, _ := c.worstImpulse(t, inv, pos)
+				tab[idx] = saved
+				if w <= fusedCImpulseCap {
+					t.Fatalf("inverse=%v: table[%d] off by 1e-14 gives worst error %.3g at its columns, under the cap", inv, idx, w)
+				}
+			}
+			saved := tab[3]
+			tab[3] = math.Nextafter(saved, 2)
+			w, _ := c.worstImpulse(t, inv, nil)
+			tab[3] = saved
+			if w > fusedCImpulseCap {
+				t.Fatalf("inverse=%v: an ulp in table[3] fails the cap: %.3g", inv, w)
+			}
+		}
+	})
+}
+
+// TestFusedCInPlace: dst may alias src (step 1 reads all of src before step 2
+// writes dst).
+func TestFusedCInPlace(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.enable(t)
+		for _, inv := range []bool{false, true} {
+			x := accComplexF64(c.n, 3)
+			want := make([]complex128, c.n)
+			c.must(t, want, x, inv)
+			buf := append([]complex128(nil), x...)
+			c.must(t, buf, buf, inv)
+			for i := range buf {
+				if buf[i] != want[i] {
+					t.Fatalf("inverse=%v: in place differs at %d: %v vs %v", inv, i, buf[i], want[i])
+				}
+			}
+		}
+	})
+}
+
+// TestFusedCGateIsLive: a kernel reads its gates at every call, writes nothing
+// when one is off, and the plan then falls back to its passes.
+func TestFusedCGateIsLive(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.enable(t)
+		c.force(t)
+		p := NewPlan(c.n)
+		if !c.routed(p) {
+			t.Fatal("the forced plan does not take the kernel")
+		}
+		x := accComplexF64(c.n, 31)
+		want := ddDFT(cddFromC(x), false)
+		sentinel := complex(7, 7)
+		for name, gate := range map[string]*bool{"its gate": c.on, "UseStockhamAVX512": &kernels.UseStockhamAVX512} {
+			*gate = false
+			dst := make([]complex128, c.n)
+			for i := range dst {
+				dst[i] = sentinel
+			}
+			ran := c.run(dst, x, false)
+			e := errC(p.FFT(make([]complex128, c.n), x), want)
+			*gate = true
+			if ran {
+				t.Errorf("%s off: the kernel ran", name)
+			}
+			for i := range dst {
+				if dst[i] != sentinel {
+					t.Fatalf("%s off: dst[%d] was written", name, i)
+				}
+			}
+			if e > c.bound() {
+				t.Errorf("%s off: the plan's fallback passes give %.3g", name, e)
+			}
+		}
+	})
+}
+
+// TestFusedCRouting: a fused default plan takes its kernel; Exact and NoFMA
+// plans, other lengths, and a plan built while the route is off never do.
+func TestFusedCRouting(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		isolatePlans(t)
+		defer func(e, a, d bool) { *c.enabled, fmaAvailable, defaultFuses = e, a, d }(*c.enabled, fmaAvailable, defaultFuses)
+		*c.enabled, fmaAvailable, defaultFuses = true, true, true
+		if !c.routed(NewPlan(c.n)) || !c.routed(NewPlanWith(c.n, Options{FMA: true})) {
+			t.Error("a default or FMA plan does not take the fused kernel")
+		}
+		for name, o := range map[string]Options{"Exact": {Exact: true}, "NoFMA": {NoFMA: true}} {
+			if p := NewPlanWith(c.n, o); p.f64 || p.f128 {
+				t.Errorf("%s plan takes a fused kernel", name)
+			}
+		}
+		for _, n := range []int{32, 60, 64, 96, 128, 192, 256} {
+			if p := NewPlan(n); n != c.n && c.routed(p) {
+				t.Errorf("plan of %d points takes the fused %d kernel", n, c.n)
+			}
+		}
+		*c.enabled = false
+		if c.routed(newPlanA(c.n, arithDefault)) {
+			t.Error("a plan built while the route is off takes the fused kernel")
+		}
+	})
+}
+
+// TestFusedCPlan holds the public plan, in four arithmetics and with the route
+// forced on (through the kernel where AVX-512 runs, through the plan's passes
+// where the kernel refuses), to the bound: forward, inverse and round trip.
+func TestFusedCPlan(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		if kernels.UseStockhamAVX512 {
+			c.enable(t)
+		}
+		c.force(t)
+		n := c.n
+		x := accComplexF64(n, 5)
+		for _, o := range []Options{{}, {FMA: true}, {Exact: true}, {NoFMA: true}} {
+			p := NewPlanWith(n, o)
+			got := p.FFT(make([]complex128, n), x)
+			if e := errC(got, ddDFT(cddFromC(x), false)); e > c.bound() {
+				t.Errorf("%+v forward: %.3g above %.3g", o, e, c.bound())
+			}
+			got = p.IFFTNorm(make([]complex128, n), x, NormForward)
+			if e := errC(got, ddDFT(cddFromC(x), true)); e > c.bound() {
+				t.Errorf("%+v inverse: %.3g above %.3g", o, e, c.bound())
+			}
+			back := p.IFFT(make([]complex128, n), p.FFT(make([]complex128, n), x))
+			for i := range x {
+				if d := back[i] - x[i]; math.Hypot(real(d), imag(d)) > 1e-14 {
+					t.Fatalf("%+v round trip differs at %d by %g", o, i, d)
+				}
+			}
+		}
+	})
+}
+
+// TestFusedCExactUnchanged: the Exact and NoFMA plans compute the same bits
+// whether the route is on or off (they never take it).
+func TestFusedCExactUnchanged(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		x := accComplexF64(c.n, 9)
+		for _, o := range []Options{{Exact: true}, {NoFMA: true}} {
+			var outs [2][]complex128
+			for i, on := range []bool{false, true} {
+				func() {
+					isolatePlans(t)
+					defer func(e bool) { *c.enabled = e }(*c.enabled)
+					*c.enabled = on
+					outs[i] = NewPlanWith(c.n, o).FFT(make([]complex128, c.n), x)
+				}()
+			}
+			for k := range outs[0] {
+				if outs[0][k] != outs[1][k] {
+					t.Fatalf("%+v: output %d differs with the route on", o, k)
+				}
+			}
+		}
+	})
+}
+
+func BenchmarkFusedC(b *testing.B) {
+	for _, c := range fusedCCases {
+		c.enable(b)
+		src := accComplexF64(c.n, 1)
+		dst := make([]complex128, c.n)
+		b.Run(fmt.Sprintf("%d/kernel-fwd", c.n), func(b *testing.B) {
+			for i := 0; i < b.N; i++ {
+				c.run(dst, src, false)
+			}
+		})
+		for _, o := range []struct {
+			name string
+			o    Options
+		}{{"default", Options{}}, {"exact", Options{Exact: true}}} {
+			p := NewPlanWith(c.n, o.o)
+			b.Run(fmt.Sprintf("%d/plan-%s-fwd", c.n, o.name), func(b *testing.B) {
+				for i := 0; i < b.N; i++ {
+					p.FFT(dst, src)
+				}
+			})
+		}
+	}
+}

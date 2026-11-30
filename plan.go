@@ -37,6 +37,9 @@ type Plan struct {
 	f1024 bool
 	// f2048 does the same for the fused 2048-point kernel (fused2048.go).
 	f2048 bool
+	// f64 and f128 do the same for the small fused kernels (fusedc.go). PlanN's
+	// rows and the real plans' halves do not read them.
+	f64, f128 bool
 
 	ar arith // the arithmetic the plan was built for (the inverse's scaling pass follows it)
 }
@@ -104,6 +107,10 @@ func newPlanA(n int, a arith) *Plan {
 		p.f1024 = p.sk.f1024
 		p.sk.f2048 = fma && fused2048Route(n)
 		p.f2048 = p.sk.f2048
+		if fma {
+			c := fusedCRoute(n)
+			p.f64, p.f128 = c == 64, c == 128
+		}
 		return p
 	}
 	// A prime whose n-1 is 7-smooth goes to Rader (a cyclic convolution at
@@ -163,7 +170,7 @@ func (p *Plan) execute(dst, src []complex128, inverse bool) {
 	// that fused256Run inlines into this function and the call to skPlan.transform
 	// (a large function with a large frame) is skipped: that and the call chain
 	// were 9 ns of 137 at 256 points (go-fft/fft#124).
-	if done := p.f256 && fused256Run(dst, src, inverse) || p.f1024 && fused1024Run(dst, src, inverse) || p.f2048 && fused2048Run(dst, src, inverse); !done {
+	if done := p.f64 && fused64Run(dst, src, inverse) || p.f128 && fused128Run(dst, src, inverse) || p.f256 && fused256Run(dst, src, inverse) || p.f1024 && fused1024Run(dst, src, inverse) || p.f2048 && fused2048Run(dst, src, inverse); !done {
 		n := p.n
 		if n <= 1 {
 			copy(dst, src)

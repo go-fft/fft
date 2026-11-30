@@ -828,3 +828,71 @@ behind FFTW's AVX-512 build; all four are now at parity or ahead (go-fft time ov
 FFTW time): 1,080 0.94, 1,920 0.973, 1,440 about 1.0, 2,160 1.007. The default
 bits of 1,080 change on Zen 4, within the stated error bound; `Exact` and `NoFMA`
 plans (same bits, same speed) and every other CPU are unchanged.
+
+## Fused 64- and 128-point complex128 kernels (Zen 4)
+
+At v0.52.0, 64 and 128 points were the only complex128 lengths behind both FFTW
+3.3.10 builds on the 7950X (go-fft time over FFTW time, fresh process per sample,
+core 5): 64 1.14 against AVX-512 and 1.06 against AVX2, 128 1.30 and 1.07. FFTW's
+plans there are one twiddle pass and 16-point codelets: `t1fv_4_avx512` and four
+`n2fv_16_avx2` at 64 (34.8 ns), `t2fv_8_avx512` and eight `n2fv_16_avx2` at 128
+(64.7 ns).
+
+Where the time went (`perf` by symbol on the whole call). 64 points, 40.2 ns: the
+two frame passes 8·8 about 22.5 ns (`skLast8AVX2FMA` 34.9%, `skSplit8IIFwdFMA`
+21.2%), and about 17.6 ns in the call chain around them (`Plan.execute`,
+`ZnPlan.Run`, `znTwoPassAVX2`). 128 points, 84.2 ns: the passes 8·16 about 62 ns
+(`skLast16AVX2` 48.1%, `skSplit8IIFwdFMA` 25.3%), the chain about 22 ns. So at 64
+nearly half of the call was not arithmetic, and at 128 the 256-bit last pass was
+the gap.
+
+The lever is the fused 256 route at two more sizes: `internal/genfused256` now
+also writes `internal/kernels/fused64_amd64.s` (16x4) and `fused128_amd64.s`
+(16x8), straight-line 512-bit code reached from `Plan.execute` in one call. Three
+things were measured on the kernel alone (core 5):
+
+| step | 64 points | 128 points |
+|---|---:|---:|
+| fused, points through a stack frame between the passes | 30.9 ns | 62.5 ns |
+| radix 4 in its tight form (below) | 28.1 ns | 59.1 ns |
+| points held in zmm registers between the passes | 23.4 ns | 57.9 ns |
+
+The factorization made no difference through the frame (64: 8x8 29.9, 16x4 32.6,
+4x16 29.3 ns; 128: 16x8 60.5, 8x16 62.5 ns) and decides once the points stay in
+registers (64: 16x4 23.4, 8x8 25.6, 4x16 24.8 ns). The tight radix 4 computes its
+fourth output as 2·t1 − o1 with one broadcast `VFMSUB132PD` instead of a swap and
+an add, and keeps a quarter turn lazy until the instruction that reads it: 222 to
+206 floating-point uops at 64 points. At 64 all 16 vectors live in registers and
+the body has no frame; at 128, 28 of the 32 do. Both kernels zero Z16 to Z31
+before `VZEROUPPER` (`TestFusedKernelsZeroHighZ`).
+
+Through `Plan.FFT` (10 interleaved rounds of fresh processes, 300 ms per sample,
+median ns; baseline v0.52.0 measured in the same session):
+
+| n | core | v0.52.0 | this change | FFTW AVX2 | FFTW AVX-512 | over AVX2 | over AVX-512 |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 5 | 39.9 | 24.1 | 37.6 | 35.4 | 0.64 | 0.68 |
+| 64 | 7 | 40.3 | 24.3 | 37.9 | 35.6 | 0.64 | 0.68 |
+| 128 | 5 | 84.2 | 61.7 | 78.8 | 66.3 | 0.78 | 0.93 |
+| 128 | 7 | 84.9 | 62.0 | 79.0 | 65.6 | 0.78 | 0.95 |
+| 256 | 5 | 134.4 | 133.1 | 151.3 | 135.4 | 0.88 | 0.98 |
+| 256 | 7 | 134.6 | 135.1 | 158.3 | 136.0 | 0.85 | 0.99 |
+| 512 | 5 | 351.4 | 353.1 | 342.7 | 320.9 | 1.03 | 1.10 |
+| 512 | 7 | 358.0 | 361.1 | 345.9 | 316.8 | 1.04 | 1.14 |
+| 1024 | 5 | 768.9 | 764.2 | 821.2 | 741.7 | 0.93 | 1.03 |
+| 1024 | 7 | 767.5 | 771.7 | 868.1 | 748.7 | 0.89 | 1.03 |
+
+64 points take 0.60 of their former time and 128 points 0.73; 256, 512 and 1024
+move by less than 1% either way, which is the spread between two runs of one
+binary. Accuracy: the worst error of an impulse response against the
+double-double DFT is 1.54e-16 at 64 points and 2.7e-16 at 128 (cap 2e-15), and
+the plans stay within the stated c2c bound, forward and inverse
+(`fusedc_amd64_test.go`). The default bits of 64 and 128 change on Zen 4, within
+that bound; `Options.Exact` and `NoFMA` plans and every other CPU keep their
+passes (`TestFusedCExactUnchanged`). The gates are `kernels.Fused64On` and
+`Fused128On` (AVX-512 with DQ and a Zen 4).
+
+Not done here: the rows of a `PlanN` and the halves of a real plan of these
+lengths still take their passes; the same in-register and tight radix-4 treatment
+has not been applied to the 256-, 1024- and 2048-point kernels or to the
+complex64 ones; 512 points remain behind both FFTW builds.
