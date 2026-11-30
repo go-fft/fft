@@ -1,6 +1,6 @@
 module github.com/go-fft/fft/tools/covblocks
 
-go 1.27.1
+go 1.27.4
 
 tool github.com/go-fleettools/fleettools/cmd/covblocks
 
