@@ -111,7 +111,7 @@ jobs:
         continue-on-error: true
         shell: bash
         run: |
-          GOBIN="$RUNNER_TEMP/bin" go install github.com/go-fleettools/fleettools/cmd/covblocks@v0.138.0
+          GOBIN="$RUNNER_TEMP/bin" go -C "${{ github.workspace }}/tools/covblocks" install github.com/go-fleettools/fleettools/cmd/covblocks
           "$RUNNER_TEMP/bin/covblocks" cover.out
 
   # Security: known vulnerabilities reachable from this module (govulncheck,
@@ -127,7 +127,7 @@ jobs:
         with:
           go-version: '1.27.3'
       - name: govulncheck
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+        run: env "$(go -C "${{ github.workspace }}/tools/govulncheck" tool -n golang.org/x/vuln/cmd/govulncheck)" ./...
       - name: Fuzz the public API for 60 s
         run: go test -run '^$' -fuzz '^FuzzPublicAPI$' -fuzztime 60s .
       - name: Fuzz the FMA and scalar variants for 20 s each
