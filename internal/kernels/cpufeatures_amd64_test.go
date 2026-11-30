@@ -141,6 +141,9 @@ func TestFusedGates(t *testing.T) {
 	if want := UseStockhamAVX512 && (AMDZen4 || IntelCascadeLake); Fused256On != want || Fused2048On != want {
 		t.Errorf("Fused256On = %v, Fused2048On = %v, want %v", Fused256On, Fused2048On, want)
 	}
+	if want := UseStockhamAVX512 && AMDZen4; Fused64On != want || Fused128On != want {
+		t.Errorf("Fused64On = %v, Fused128On = %v, want %v", Fused64On, Fused128On, want)
+	}
 	if want := UseStockhamAVX512 && AMDZen4; Fused1024On != want {
 		t.Errorf("Fused1024On = %v, want %v", Fused1024On, want)
 	}

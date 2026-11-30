@@ -51,6 +51,10 @@ func TestFusedKernelsZeroHighZ(t *testing.T) {
 			return kernels.Fused2048((*[2048]complex128)(d), (*[2048]complex128)(s), i)
 		})},
 	}
+	for _, c := range fusedCCases {
+		c.enable(t)
+		ks = append(ks, kernel{fmt.Sprintf("fused%d", c.n), c128(c.n, c.run)})
+	}
 	for _, c := range fusedSCases() {
 		c := c
 		src, dst := make([]complex64, c.n), make([]complex64, c.n)

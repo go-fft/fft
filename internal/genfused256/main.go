@@ -199,7 +199,27 @@ var (
 
 func newV() int { nv++; return nv - 1 }
 
+// tight selects the shorter radix-4 of the small complex128 kernels: one swap
+// where the others make two, and the quarter turns folded into the butterfly
+// that reads them (lazyQ: the values +/- i*raw that no instruction computes).
+// The other kernels are generated without it, and keep their instructions.
+var (
+	tight  bool
+	inRegs func(g, h int) bool // what buildAB keeps in registers between its steps (nil: nothing)
+	lazyQ  = map[int]quarter{}
+)
+
+type quarter struct {
+	raw int
+	neg bool // -i*raw
+}
+
 func add1(o ins) int {
+	for _, s := range append(append([]int(nil), o.src...), o.acc) {
+		if _, lazy := lazyQ[s]; lazy {
+			panic("genfused256: a quarter turn left lazy reached an instruction")
+		}
+	}
 	if o.k == kStore {
 		o.dst = -1
 	} else {
@@ -227,12 +247,35 @@ func fmaB(mn string, c float64, x, acc int) int {
 // radix4 maps four values to the four outputs of a 4-point DFT (forward or
 // inverse).
 func radix4(a0, a1, a2, a3 int) (o0, o1, o2, o3 int) {
-	t0 := addv(a0, a2)
-	t1 := subv(a0, a2)
+	var t0, t1 int
+	if q, lazy := lazyQ[a2]; lazy {
+		// a2 = +/- i*raw, never computed: a0 + a2 is one fused instruction on
+		// swap(raw), and a0 - a2 = 2*a0 - (a0 + a2) one more, into a0's register.
+		delete(lazyQ, a2)
+		mn := "VFMADDSUB231PD" // a0 + i*raw
+		if q.neg {
+			mn = "VFMSUBADD231PD" // a0 - i*raw
+		}
+		t0 = fmaB(mn, 1, a0, perm(q.raw))
+		t1 = fmaB("VFMSUB132PD", 2, t0, a0)
+	} else {
+		t0 = addv(a0, a2)
+		t1 = subv(a0, a2)
+	}
 	t2 := addv(a1, a3)
 	t3 := subv(a1, a3)
 	o0 = addv(t0, t2)
 	o2 = subv(t0, t2)
+	if tight {
+		// One swap: o1 = t1 -/+ i*t3 on it, then o3 = 2*t1 - o1 into t1's register.
+		m1 := "VFMSUBADD231PD"
+		if inv {
+			m1 = "VFMADDSUB231PD"
+		}
+		o1 = fmaB(m1, 1, t1, perm(t3))
+		o3 = fmaB("VFMSUB132PD", 2, o1, t1)
+		return
+	}
 	sw1 := perm(t3)
 	sw3 := perm(t3)
 	// s1 -/+ i*s3, with sw = swap(s3) = (s3im, s3re):
@@ -263,6 +306,13 @@ func cmulConst(r, m, den int) int {
 	}
 	if 2*m == den {
 		return add1(ins{k: kXorB, mn: ps("VXORPD"), mem: cname(math.Copysign(0, -1)), src: []int{r}, acc: -1})
+	}
+	if tight && (4*m == den || 4*m == 3*den) {
+		// A quarter turn: -i forward and +i inverse at den/4, the opposite at
+		// 3*den/4. radix4, its only reader in these DFTs, folds it.
+		v := newV()
+		lazyQ[v] = quarter{raw: r, neg: (4*m == den) != inv}
+		return v
 	}
 	t := perm(r)
 	t2 := add1(ins{k: kMulB, mn: ps("VMULPD"), mem: cname(s), src: []int{t}, acc: -1})
@@ -388,35 +438,56 @@ func transpose4(a0, a1, a2, a3 int) (o0, o1, o2, o3 int) {
 
 // build makes one direction's transform (DI dst, SI src, DX table, R8 frame).
 func build(inverse bool) {
+	buildAB(16, 16, inverse, func(k1, g int) int { return (k1*4 + g) * 128 })
+}
+
+// buildAB makes one direction's straight-line A x B transform of A*B points,
+// x[B*a+b], X[k1+A*k2] (DI dst, SI src, DX table, R8 frame): build's two steps
+// for any A and B that are multiples of four and at most 16 (an A- or B-point
+// DFT then fits the registers with no spill). twOff is the byte offset in the
+// table of the 16 float64s of (k1, group g of four columns).
+func buildAB(A, B int, inverse bool, twOff func(k1, g int) int) {
 	inv = inverse
 	prog, nv = nil, 0
-	for g := 0; g < 4; g++ { // step 1
-		var in [16]int
-		for a := 0; a < 16; a++ {
-			in[a] = ld("SI", (16*a+4*g)*16)
+	// Where inRegs says so, the four vectors of (group g, block h) stay in
+	// registers between the steps and never go through R8's frame: all 16 zmm of
+	// 64 points, and as many of 128 points as fit beside a step's working set.
+	held := map[int]int{}
+	for g := 0; g < B/4; g++ { // step 1
+		in := make([]int, A)
+		for a := range in {
+			in[a] = ld("SI", (B*a+4*g)*16)
 		}
-		y := dft16(in)
-		for k1 := 1; k1 < 16; k1++ {
-			off := (k1*4 + g) * 128
+		y := dft(in)
+		for k1 := 1; k1 < A; k1++ {
+			off := twOff(k1, g)
 			t := perm(y[k1])
 			t2 := add1(ins{k: kMulT, mn: "VMULPD", mem: fmt.Sprintf("%d(DX)", off+64), src: []int{t}, acc: -1})
 			y[k1] = add1(ins{k: kFmaT, mn: "VFMADDSUB231PD", mem: fmt.Sprintf("%d(DX)", off), src: []int{y[k1]}, acc: t2})
 		}
-		for h := 0; h < 4; h++ {
+		for h := 0; h < A/4; h++ {
 			o0, o1, o2, o3 := transpose4(y[4*h], y[4*h+1], y[4*h+2], y[4*h+3])
 			for j, r := range []int{o0, o1, o2, o3} {
-				st(r, "R8", (h*16+4*g+j)*64)
+				if inRegs != nil && inRegs(g, h) {
+					held[h*B+4*g+j] = r
+					continue
+				}
+				st(r, "R8", (h*B+4*g+j)*64)
 			}
 		}
 	}
-	for h := 0; h < 4; h++ { // step 2
-		var in [16]int
-		for b := 0; b < 16; b++ {
-			in[b] = ld("R8", (h*16+b)*64)
+	for h := 0; h < A/4; h++ { // step 2
+		in := make([]int, B)
+		for b := range in {
+			if r, ok := held[h*B+b]; ok {
+				in[b] = r
+				continue
+			}
+			in[b] = ld("R8", (h*B+b)*64)
 		}
-		x := dft16(in)
-		for k2 := 0; k2 < 16; k2++ {
-			st(x[k2], "DI", (16*k2+4*h)*16)
+		x := dft(in)
+		for k2 := 0; k2 < B; k2++ {
+			st(x[k2], "DI", (A*k2+4*h)*16)
 		}
 	}
 }
@@ -883,6 +954,114 @@ var (
 	cfg2048 = bigCfg{"fused2048", "Fused2048On", 32, 64}
 )
 
+// ---- the small complex128 kernels: 64 and 128 points, straight-line ----
+//
+// The 256-point kernel's two steps (buildAB) for a smaller A x B, with the
+// table of the big kernels (twTableBig: no k1 = 0 row). Nothing loops and
+// nothing spills: an A- or B-point DFT of at most 16 values lives in the
+// registers, and the frame holds the A*B points between the steps.
+
+// cfgsC are the small complex128 kernels. Each factorization was chosen by
+// measurement on a Zen 4 (see fusedc.go in the package root).
+var cfgsC = []bigCfg{
+	{"fused64", "Fused64On", 16, 4},
+	{"fused128", "Fused128On", 16, 8},
+}
+
+// keepC is what each small kernel keeps in registers between its steps
+// (inRegs): all 16 vectors of the 64 points, which then need no frame (23.4 ns
+// a call on a Ryzen 9 7950X against 31.4 through the frame; 8x8 gave 25.6 and
+// 4x16 24.8 in registers), and 28 of the 32 vectors of 128 points, the most
+// that leaves the 16-point DFT of the second group its working registers (57.9
+// ns against 59.1; 8x16 keeping as many gave 57.4 to 59.6).
+var keepC = map[string]func(g, h int) bool{
+	"fused64":  func(g, h int) bool { return true },
+	"fused128": func(g, h int) bool { return g == 1 || h < 3 },
+}
+
+// entrySmall emits fused<n> (the gates and a jump, as fused256) and
+// fused<n>body, both directions straight-line, with the subtract rewrite.
+func entrySmall(c bigCfg) {
+	n := c.n()
+	fmt.Fprintf(&out, "\n// func %s(dst, src *[%d]complex128, tw *float64, inv bool) (ok bool)\nTEXT ·%s(SB), NOSPLIT, $0-33\n", c.name, n, c.name)
+	emit("MOVBLZX ·%s(SB), AX", c.on)
+	emit("TESTL AX, AX")
+	emit("JZ no")
+	emit("MOVBLZX ·UseStockhamAVX512(SB), AX")
+	emit("TESTL AX, AX")
+	emit("JZ no")
+	emit("JMP ·%sbody(SB)", c.name)
+	out.WriteString("no:\n")
+	emit("MOVB $0, ok+32(FP)")
+	emit("RET")
+	frame := n*16 + 64
+	if n <= 64 {
+		frame = 0 // every point stays in registers (keep)
+	}
+	fmt.Fprintf(&out, "\n// func %sbody(dst, src *[%d]complex128, tw *float64, inv bool) (ok bool)\nTEXT ·%sbody(SB), $%d-33\n", c.name, n, c.name, frame)
+	prologue("inverse")
+	twOff := func(k1, g int) int { return (g*(c.A-1) + (k1 - 1)) * 128 }
+	for d, inverse := range []bool{false, true} {
+		if d == 1 {
+			out.WriteString("inverse:\n")
+			emit("ADDQ $%d, DX", c.tableFloats()*8) // the inverse table follows the forward one
+		}
+		tight, inRegs = true, keepC[c.name]
+		buildAB(c.A, c.B, inverse, twOff)
+		tight, inRegs = false, nil
+		if len(lazyQ) != 0 {
+			panic("genfused256: a quarter turn was never read")
+		}
+		for _, l := range lower(true) {
+			emit("%s", l)
+		}
+		zeroHighZ()
+		emit("VZEROUPPER")
+		emit("MOVB $1, ok+32(FP)")
+		emit("RET")
+	}
+}
+
+// symNameC is "64" for fused64: the exported names are Fused<symNameC>.
+func symNameC(c bigCfg) string { return strings.TrimPrefix(c.name, "fused") }
+
+// declFileC writes the Go side of the small complex128 kernels for amd64: the
+// assembly declarations, the gates, the aligned tables and the exported wrappers.
+func declFileC(cfgs []bigCfg) []byte {
+	var b strings.Builder
+	b.WriteString("// Code generated by internal/genfused256/main.go; DO NOT EDIT.\n\npackage kernels\n\nimport \"sync\"\n\n")
+	b.WriteString("// Complex128 FFTs of 64 and 128 points as two fused straight-line AVX-512\n// passes: the kernel of fused256_amd64.go at a smaller A x B. The assembly is\n// fused<n>_amd64.s and the tables (correctly rounded) fused<n>_tw_amd64.go.\n// Each kernel's entry is a frame-free NOSPLIT function whose first instructions\n// read its gate and UseStockhamAVX512, at every call, and return false before\n// any AVX-512 instruction when either is off; otherwise it jumps to the body,\n// which sets up the frame. tw is the forward table; the inverse one follows it.\n\n")
+	b.WriteString("var (\n")
+	for _, c := range cfgs {
+		fmt.Fprintf(&b, "\t// %s is on where the kernel runs: AVX-512 (F and DQ) on an AMD Zen 4, the\n\t// only CPU it was measured on.\n\t%s = UseStockhamAVX512 && AMDZen4\n\n", c.on, c.on)
+		fmt.Fprintf(&b, "\t%sTwA []float64\n\t%sTwP *float64\n\t%sOnce sync.Once\n", c.name, c.name, c.name)
+	}
+	b.WriteString(")\n")
+	for _, c := range cfgs {
+		n, s := c.n(), symNameC(c)
+		fmt.Fprintf(&b, "\n//go:noescape\nfunc %s(dst, src *[%d]complex128, tw *float64, inv bool) (ok bool)\n\n//go:noescape\nfunc %sbody(dst, src *[%d]complex128, tw *float64, inv bool) (ok bool)\n", c.name, n, c.name, n)
+		fmt.Fprintf(&b, "\n// Fused%s transforms the %d points of src into dst (which may alias src; inverse\n// is unnormalized) and reports whether the kernel ran: false, with dst untouched,\n// when %s or UseStockhamAVX512 is off.\nfunc Fused%s(dst, src *[%d]complex128, inverse bool) bool {\n\treturn %s(dst, src, %sTwP, inverse)\n}\n", s, n, c.on, s, n, c.name, c.name)
+		fmt.Fprintf(&b, "\n// Fused%sPrepare aligns the kernel's table, once: the plan construction that\n// chooses the kernel calls it (the kernel must not be called before), so that no\n// package initializer refers to the table.\nfunc Fused%sPrepare() {\n\t%sOnce.Do(func() {\n\t\t%sTwA = alignedTable(%sTwStore[:])\n\t\t%sTwP = &%sTwA[0]\n\t})\n}\n", s, s, c.name, c.name, c.name, c.name, c.name)
+		fmt.Fprintf(&b, "\n// Fused%sTable is the twiddle table of one direction, for the tests that perturb it.\nfunc Fused%sTable(inverse bool) []float64 {\n\tFused%sPrepare()\n\tif inverse {\n\t\treturn %sTwA[len(%sTwA)/2:]\n\t}\n\treturn %sTwA[:len(%sTwA)/2]\n}\n", s, s, s, c.name, c.name, c.name, c.name)
+	}
+	return []byte(b.String())
+}
+
+// declFileCOther is the stub of those kernels off amd64.
+func declFileCOther(cfgs []bigCfg) []byte {
+	var b strings.Builder
+	b.WriteString("// Code generated by internal/genfused256/main.go; DO NOT EDIT.\n\n//go:build !amd64\n\npackage kernels\n\n// The small complex128 fused kernels are off off amd64: their gates are false,\n// they report false and their tables are nil.\n\nconst (\n")
+	for _, c := range cfgs {
+		fmt.Fprintf(&b, "\t%s = false\n", c.on)
+	}
+	b.WriteString(")\n")
+	for _, c := range cfgs {
+		s := symNameC(c)
+		fmt.Fprintf(&b, "\nfunc Fused%s(dst, src *[%d]complex128, inverse bool) bool { return false }\n\nfunc Fused%sPrepare() {}\n\nfunc Fused%sTable(inverse bool) []float64 { return nil }\n", s, c.n(), s, s)
+	}
+	return []byte(b.String())
+}
+
 // ---- the complex64 kernels (go-fft/fft#162): A x B, eight columns per zmm ----
 //
 // The same two passes as the 1024- and 2048-point kernels, with a zmm holding
@@ -1274,6 +1453,12 @@ func main() {
 		c := c
 		files[c.name+"_amd64.s"] = assemblyFile(func() { entryC64(c) })
 		srcs[c.name+"_tw_amd64.go"] = twFileC64(c)
+	}
+	srcs["fusedc_decl_amd64.go"], srcs["fusedc_decl_noamd64.go"] = declFileC(cfgsC), declFileCOther(cfgsC)
+	for _, c := range cfgsC {
+		c := c
+		files[c.name+"_amd64.s"] = assemblyFile(func() { entrySmall(c) })
+		srcs[c.name+"_tw_amd64.go"] = twFileBig(c)
 	}
 	for name, src := range srcs {
 		b, err := format.Source(src)
