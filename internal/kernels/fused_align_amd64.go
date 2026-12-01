@@ -33,7 +33,7 @@ var (
 )
 
 // Fused256Prepare aligns the 256-point kernel's table (once). Fused256 and
-// Fused256Ref must not be called before it (a plan of 256 points that takes the
+// the reference kernel of the tests must not be called before it (a plan of 256 points that takes the
 // kernel calls it when it is built).
 func Fused256Prepare() {
 	fused256Once.Do(func() {
