@@ -892,7 +892,22 @@ that bound; `Options.Exact` and `NoFMA` plans and every other CPU keep their
 passes (`TestFusedCExactUnchanged`). The gates are `kernels.Fused64On` and
 `Fused128On` (AVX-512 with DQ and a Zen 4).
 
-Not done here: the rows of a `PlanN` and the halves of a real plan of these
-lengths still take their passes; the same in-register and tight radix-4 treatment
+Which paths take the kernels: the route is a flag of the 1-D plan read by
+`Plan.execute`, so everything that executes a default plan of 64 or 128 points
+takes it, and its bits change with it on Zen 4, within each family's stated
+bound: `RFFT` and `IRFFT` of 128 and 256 points (their half-length plan), the
+fused DCT-II/III of 128 points (half 64; other lengths go through a real plan),
+the DCT-IV and MDCT whose half-length plan has 64 or 128 points when they are
+off their own fused route (an MDCT of N = 256 or 512), the Bluestein and
+Rader plans whose convolution has 64 or 128 points, and the lines a `PlanN`
+gathers (`blockedLines`) when the axis is neither run as strips nor swapped for
+its plan without radix 16. `TestFusedCRealPlan`, `TestFusedCPlanNBlocked` and
+`TestFusedCMDCT` hold these to the oracle with the route forced on. Only the
+contiguous rows of a `PlanN` and its strips keep their passes, so on Zen 4 a
+gathered line and a strip line of 64 or 128 points differ in their last bits, as
+those of 256 points already did. Only the 1-D transforms were timed here.
+
+Not done here: the rows and strips of a `PlanN` of these lengths still take
+their passes; the same in-register and tight radix-4 treatment
 has not been applied to the 256-, 1024- and 2048-point kernels or to the
 complex64 ones; 512 points remain behind both FFTW builds.

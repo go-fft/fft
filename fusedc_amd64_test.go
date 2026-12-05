@@ -3,6 +3,7 @@ package fft
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/go-fft/fft/internal/kernels"
@@ -329,10 +330,147 @@ func TestFusedCPlan(t *testing.T) {
 	})
 }
 
+// routeOn forces the plan route on, and the kernel's own gate too where AVX-512
+// runs, so that the callers of Plan.execute run the kernel on any AVX-512 host
+// and the plan's passes elsewhere.
+func (c fusedCCase) routeOn(t *testing.T) {
+	t.Helper()
+	if kernels.UseStockhamAVX512 {
+		c.enable(t)
+	}
+	c.force(t)
+}
+
+// reaches fails the test unless run's output depends on the kernel's tables:
+// the witness that a caller of Plan.execute really goes through the kernel. It
+// does nothing where the kernel cannot run.
+func (c fusedCCase) reaches(t *testing.T, what string, run func() []float64) {
+	t.Helper()
+	if !kernels.UseStockhamAVX512 {
+		return
+	}
+	want := slices.Clone(run())
+	fwd, inv := c.table(false), c.table(true)
+	f0, i0 := fwd[0], inv[0]
+	fwd[0], inv[0] = f0+0.25, i0+0.25
+	got := slices.Clone(run())
+	fwd[0], inv[0] = f0, i0
+	if slices.Equal(got, want) {
+		t.Errorf("%s does not read the fused %d kernel's table: it does not run the kernel", what, c.n)
+	}
+}
+
+// TestFusedCRealPlan: the half-length complex plan of a real transform of 128 or
+// 256 points is a Plan of 64 or 128, so RFFT and IRFFT of those lengths take the
+// kernel, and stay within the real-transform bound against the oracle.
+func TestFusedCRealPlan(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.routeOn(t)
+		n := 2 * c.n
+		p := NewRealPlan(n)
+		if kernels.UseFMA && (p.half == nil || !c.routed(p.half)) {
+			t.Fatalf("the half plan of a real transform of %d points does not take the fused kernel", n)
+		}
+		bound := accBound["r2c"] * eps64 * math.Log2(float64(n))
+		x := accRealF64(n, 9)
+		spec := oRFFT(cddFromR(x))
+		got := make([]complex128, n/2+1)
+		if e := errC(p.RFFT(got, x), spec); e > bound {
+			t.Errorf("RFFT %d: relative RMS error %.3g above the bound %.3g", n, e, bound)
+		}
+		s := accSpectrum[complex128](spec, n)
+		back := make([]float64, n)
+		if e := errR(p.IRFFT(back, s), oIRFFT(cddFromC(s), n)); e > bound {
+			t.Errorf("IRFFT %d: relative RMS error %.3g above the bound %.3g", n, e, bound)
+		}
+		c.reaches(t, "RFFT", func() []float64 { return asFloats(p.RFFT(got, x)) })
+		c.reaches(t, "IRFFT", func() []float64 { return p.IRFFT(back, s) })
+	})
+}
+
+// TestFusedCPlanNBlocked: a PlanN whose first axis has 64 or 128 points and is
+// not run as strips gathers its lines and executes the axis plan on each
+// (blockedLines), so those lines take the kernel; both directions stay within
+// the c2cN bound against the N-D oracle.
+func TestFusedCPlanNBlocked(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		isolatePlans(t)
+		c.routeOn(t)
+		defer func(s bool) { stripAxes = s }(stripAxes)
+		stripAxes = false
+		shape := []int{c.n, 3}
+		size := c.n * 3
+		p := NewPlanN(shape...)
+		if p.strips[0] != nil {
+			t.Fatal("the first axis runs as strips with stripAxes off")
+		}
+		if !c.routed(p.axes[0]) {
+			// The axis was swapped for its plan without radix 16, which has no
+			// fused kernel: give it the 1-D plan, as an axis that is not swapped has.
+			t.Logf("the axis plan of %d points is the no-16 plan here: replaced by the 1-D plan", c.n)
+			p.axes[0] = NewPlan(c.n)
+		}
+		if kernels.UseFMA && !c.routed(p.axes[0]) {
+			t.Fatal("the axis plan does not take the fused kernel")
+		}
+		bound := accBound["c2cN"] * eps64 * math.Log2(float64(size))
+		x := accComplexF64(size, uint64(size))
+		got := make([]complex128, size)
+		for _, inv := range []bool{false, true} {
+			run := func() []float64 {
+				if inv {
+					return asFloats(p.IFFT(got, x))
+				}
+				return asFloats(p.FFT(got, x))
+			}
+			run()
+			if e := errC(got, oFFTN(cddFromC(x), shape, allAxes(len(shape)), inv)); e > bound {
+				t.Errorf("shape %v inverse=%v: relative RMS error %.3g above the bound %.3g", shape, inv, e, bound)
+			}
+			c.reaches(t, fmt.Sprintf("PlanN %v inverse=%v", shape, inv), run)
+		}
+	})
+}
+
+// TestFusedCMDCT: off its own fused route, an MDCT of N = 256 or 512 samples
+// runs a DCT-IV kernel whose half-length complex plan has 64 or 128 points, so
+// MDCT and IMDCT take the kernel, and stay within the MDCT bound against the
+// double-double definition.
+func TestFusedCMDCT(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		c.routeOn(t)
+		n := 4 * c.n
+		m := n / 2
+		p := newMDCTPlan(n, false)
+		if p.k == nil || p.k.half == nil || p.k.half.n != c.n {
+			t.Fatalf("the MDCT of %d samples has no half plan of %d points", n, c.n)
+		}
+		if kernels.UseFMA && !c.routed(p.k.half) {
+			t.Fatalf("the half plan of the MDCT of %d samples does not take the fused kernel", n)
+		}
+		bound := mdctC64 * eps64 * math.Log2(float64(n))
+		x, co := accRealF64(n, 3), accRealF64(m, 13)
+		coef, back := make([]float64, m), make([]float64, n)
+		if e := errR(p.MDCT(coef, x, 1), oMDCT(cddFromR(x), m, false)); e > bound {
+			t.Errorf("MDCT %d: relative RMS error %.3g above the bound %.3g", n, e, bound)
+		}
+		if e := errR(p.IMDCT(back, co, 1), oMDCT(cddFromR(co), m, true)); e > bound {
+			t.Errorf("IMDCT %d: relative RMS error %.3g above the bound %.3g", n, e, bound)
+		}
+		c.reaches(t, "MDCT", func() []float64 { return p.MDCT(coef, x, 1) })
+		c.reaches(t, "IMDCT", func() []float64 { return p.IMDCT(back, co, 1) })
+	})
+}
+
 // TestFusedCExactUnchanged: the Exact and NoFMA plans compute the same bits
-// whether the route is on or off (they never take it).
+// whether the route is on or off (they never take it). The kernel's own gate is
+// on where AVX-512 runs, so a plan that took the route would run the kernel and
+// change its bits.
 func TestFusedCExactUnchanged(t *testing.T) {
 	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		if kernels.UseStockhamAVX512 {
+			c.enable(t)
+		}
 		x := accComplexF64(c.n, 9)
 		for _, o := range []Options{{Exact: true}, {NoFMA: true}} {
 			var outs [2][]complex128

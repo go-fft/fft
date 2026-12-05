@@ -554,6 +554,11 @@ func lower(rewrite bool) []string {
 		switch {
 		case o.k == kStore:
 		case o.acc >= 0:
+			// The FMA overwrites its accumulator: that is only sound when this
+			// is the accumulator's last use.
+			if remaining[o.acc] != 0 {
+				panic("genfused256: an FMA accumulator is still live after the FMA that overwrites it")
+			}
 			phys[o.dst] = phys[o.acc]
 		case rw:
 			phys[o.dst] = phys[rwSrc]

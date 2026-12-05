@@ -37,8 +37,14 @@ type Plan struct {
 	f1024 bool
 	// f2048 does the same for the fused 2048-point kernel (fused2048.go).
 	f2048 bool
-	// f64 and f128 do the same for the small fused kernels (fusedc.go). PlanN's
-	// rows and the real plans' halves do not read them.
+	// f64 and f128 do the same for the small fused kernels (fusedc.go). They are
+	// read by execute, so every caller of execute takes the kernel with the plan:
+	// the real plans of 128 and 256 points (their half, both directions), the
+	// DCT-II/III (dct23), DCT-IV and MDCT halves of 64 or 128 points, the Bluestein and
+	// Rader convolutions of those lengths, and PlanN's gathered lines
+	// (blockedLines) when the axis keeps this plan. Only PlanN's contiguous rows
+	// (contiguousLines reads the sk flags, which these are not) and its strips
+	// (stripLines runs batched passes) keep the passes.
 	f64, f128 bool
 
 	ar arith // the arithmetic the plan was built for (the inverse's scaling pass follows it)
