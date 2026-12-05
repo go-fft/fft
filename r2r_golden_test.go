@@ -22,7 +22,10 @@ import (
 // twiddle passes became go-simd/floats kernels, 67 more amd64 cases (DCT, DST and
 // their plans at n = 257, MDCT and IMDCT at 2,048) are listed as CPU-dependent: a
 // qemu run, the CI runner and Rosetta gave three digests, so one machine's digest
-// would fail on another route. Every skipped case is named in the -v output, and
+// would fail on another route. Since the complex128 plans of 64 and 128 points
+// run a fused kernel on AMD Zen 4, 4 more (MDCT and IMDCT at 256, whose half plan
+// has 64 points) are listed: the kernel's bits there, the passes' elsewhere, both
+// within the bound (TestFusedCMDCT). Every skipped case is named in the -v output, and
 // the golden and CPU-dependent files together must name every case.
 
 var r2rGoldenWrite = flag.Bool("r2rgolden.write", false, "write testdata/r2r_golden_<GOARCH>.txt from the current outputs")

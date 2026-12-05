@@ -133,7 +133,12 @@ func TestDefaultFusesWhereItCan(t *testing.T) {
 func TestExactIgnoresFMAAvailability(t *testing.T) {
 	isolatePlans(t)
 	cases := exactCases()
-	defer func(a bool) { fmaAvailable = a }(fmaAvailable)
+	// A Cleanup, not a defer: forceFMA below saves the false set here and puts it
+	// back in its own Cleanup, which runs after every defer, so a defer left
+	// fmaAvailable false for every test that followed (TestR2RGolden skipped
+	// itself on amd64 in file order and ran only when shuffled ahead of this one).
+	avail := fmaAvailable
+	t.Cleanup(func() { fmaAvailable = avail })
 	fmaAvailable = false
 	forgetAllPlans()
 	off := make([]string, len(cases))

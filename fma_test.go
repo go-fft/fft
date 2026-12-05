@@ -377,6 +377,9 @@ func TestFMAStripsMatchLines(t *testing.T) {
 	isolatePlans(t)
 	defer func(s, e, f, g bool) { stripAxes, fused256Enabled, fused1024Enabled, fused2048Enabled = s, e, f, g }(stripAxes, fused256Enabled, fused1024Enabled, fused2048Enabled)
 	fused256Enabled, fused1024Enabled, fused2048Enabled = false, false, false
+	// The same for the lines of 64 and 128 points (fusedc.go).
+	defer func(a, b bool) { fused64Enabled, fused128Enabled = a, b }(fused64Enabled, fused128Enabled)
+	fused64Enabled, fused128Enabled = false, false
 	lens := append([]int{153, 171, 207, 1000, 1024, 1080}, fmaSweep(2, 600)...)
 	for _, n := range lens {
 		sh := []int{n, 3}

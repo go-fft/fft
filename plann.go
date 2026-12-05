@@ -311,7 +311,11 @@ func (p *PlanN) contiguousLines(dst, src []complex128, ax, lo, hi int, inverse b
 // one element apart):
 // its first pass reads them out of src where they lie, the passes between
 // ping-pong in private scratch, and its last pass writes them into dst. Each
-// line gets exactly the arithmetic of its own 1-D transform.
+// line gets the arithmetic of its plan's passes. That is not always the
+// arithmetic of the 1-D transform, nor of a line blockedLines gathers: where
+// the plan has a fused kernel (256 points, and 64 and 128 on Zen 4) execute
+// runs the kernel and the strips run the passes, so the two differ in their
+// last bits, each within the stated bound.
 func (p *PlanN) stripLines(dst, src []complex128, ax, lo, hi int, inverse bool) {
 	n, st := p.shape[ax], p.stride[ax]
 	stages, tws := p.axes[ax].sk.stages, p.strips[ax]

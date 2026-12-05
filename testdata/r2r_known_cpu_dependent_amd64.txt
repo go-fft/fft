@@ -295,10 +295,14 @@ IDSTN/typ=3/ortho/shape=[8 9]
 IDSTN/typ=4/backward/shape=[8 9]
 IDSTN/typ=4/ortho/shape=[8 9]
 IMDCT/scale=0.5/n=2048
+IMDCT/scale=0.5/n=256
 IMDCT/scale=0.5/n=30
 IMDCT/scale=1/n=2048
+IMDCT/scale=1/n=256
 IMDCT/scale=1/n=30
 MDCT/scale=0.5/n=2048
+MDCT/scale=0.5/n=256
 MDCT/scale=0.5/n=30
 MDCT/scale=1/n=2048
+MDCT/scale=1/n=256
 MDCT/scale=1/n=30

@@ -18,6 +18,17 @@ func TestFused256Stubs(t *testing.T) {
 	if Fused256Table(false) != nil || Fused256Table(true) != nil {
 		t.Error("Fused256Table is not nil off amd64")
 	}
+	Fused64Prepare()
+	Fused128Prepare()
+	if Fused64On || Fused128On {
+		t.Error("Fused64On or Fused128On is true off amd64")
+	}
+	if Fused64(new([64]complex128), new([64]complex128), false) || Fused128(new([128]complex128), new([128]complex128), false) {
+		t.Error("Fused64 or Fused128 reports a transform off amd64")
+	}
+	if Fused64Table(false) != nil || Fused128Table(true) != nil {
+		t.Error("Fused64Table or Fused128Table is not nil off amd64")
+	}
 	if Fused1024On {
 		t.Error("Fused1024On is true off amd64")
 	}
