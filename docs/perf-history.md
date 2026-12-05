@@ -831,9 +831,10 @@ plans (same bits, same speed) and every other CPU are unchanged.
 
 ## Fused 64- and 128-point complex128 kernels (Zen 4)
 
-At v0.52.0, 64 and 128 points were the only complex128 lengths behind both FFTW
-3.3.10 builds on the 7950X (go-fft time over FFTW time, fresh process per sample,
-core 5): 64 1.14 against AVX-512 and 1.06 against AVX2, 128 1.30 and 1.07. FFTW's
+At v0.52.0, 64 and 128 points were two of the complex128 lengths behind both FFTW
+3.3.10 builds on the 7950X; 512 points was a third and is still behind (1.137
+against AVX-512, 1.023 against AVX2). Ratios are go-fft time over FFTW time, fresh
+process per sample, core 5: 64 1.14 against AVX-512 and 1.06 against AVX2, 128 1.30 and 1.07. FFTW's
 plans there are one twiddle pass and 16-point codelets: `t1fv_4_avx512` and four
 `n2fv_16_avx2` at 64 (34.8 ns), `t2fv_8_avx512` and eight `n2fv_16_avx2` at 128
 (64.7 ns).
