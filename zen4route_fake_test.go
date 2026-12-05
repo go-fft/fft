@@ -30,14 +30,20 @@ func TestZen4ModesGivePassModes(t *testing.T) {
 	zen4Modes = func(r, ido, l1 []int) []uint8 {
 		m := make([]uint8, len(r))
 		for i := range m {
-			m[i] = 3
+			if ido[i]%4 == 0 { // the split twiddles come in groups of 4
+				m[i] = 3
+			}
 		}
 		return m
 	}
 	p := newSKPlanFactors(64, []int{8, 8})
 	for k, st := range p.stages {
-		if st.split != 3 {
-			t.Errorf("stage %d: split mode %d, want zen4Modes' 3", k, st.split)
+		want := uint8(0)
+		if st.ido%4 == 0 {
+			want = 3
+		}
+		if st.split != want {
+			t.Errorf("stage %d (ido %d): split mode %d, want zen4Modes' %d", k, st.ido, st.split, want)
 		}
 	}
 }
