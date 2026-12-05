@@ -295,10 +295,14 @@ IDSTN/typ=3/ortho/shape=[8 9]	2 digests
 IDSTN/typ=4/backward/shape=[8 9]	2 digests
 IDSTN/typ=4/ortho/shape=[8 9]	2 digests
 IMDCT/scale=0.5/n=2048	3 digests (qemu, CI runner, Rosetta)
+IMDCT/scale=0.5/n=256	2 digests (fused 64-point kernel on Zen 4, passes elsewhere)
 IMDCT/scale=0.5/n=30	2 digests
 IMDCT/scale=1/n=2048	3 digests (qemu, CI runner, Rosetta)
+IMDCT/scale=1/n=256	2 digests (fused 64-point kernel on Zen 4, passes elsewhere)
 IMDCT/scale=1/n=30	2 digests
 MDCT/scale=0.5/n=2048	3 digests (qemu, CI runner, Rosetta)
+MDCT/scale=0.5/n=256	2 digests (fused 64-point kernel on Zen 4, passes elsewhere)
 MDCT/scale=0.5/n=30	2 digests
 MDCT/scale=1/n=2048	3 digests (qemu, CI runner, Rosetta)
+MDCT/scale=1/n=256	2 digests (fused 64-point kernel on Zen 4, passes elsewhere)
 MDCT/scale=1/n=30	2 digests
