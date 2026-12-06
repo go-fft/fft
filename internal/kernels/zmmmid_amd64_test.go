@@ -186,8 +186,10 @@ func TestInterposeZMMMid(t *testing.T) {
 // ido >= 4 (the multiples of four, the 2-point and 1-point tails and their
 // sum) and several block counts, both directions. Runs where AVX-512 does.
 func TestZMMMidMatchesAVX2(t *testing.T) {
-	if !supportsAVX512F() || !supportsAVX512DQ() || !supportsAVX2() || !supportsFMA() {
-		t.Skip("no AVX-512F+DQ / AVX2 / FMA")
+	// hostCPU, not the raw probes: a simulated class (gofft_cpusim) without
+	// these features must not run their kernels on a host that has them.
+	if h := hostCPU(); !h.avx512() || !h.AVX2 || !supportsFMA() {
+		t.Skip("no AVX-512F+DQ / AVX2 / FMA (on this CPU or its simulated class)")
 	}
 	for _, r := range []int{10, 12, 15, 20} {
 		for _, ido := range []int{4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 20, 21, 27, 36, 64, 67} {

@@ -11,6 +11,12 @@ import (
 // the AVX2 kernels are off. No kernel runs here, so it holds on any amd64 CPU.
 func TestFMAEntryPointsRefuse(t *testing.T) {
 	c := make([]complex128, 64)
+	// StockhamPassFMA, like StockhamPass, reports false and does nothing when
+	// the AVX2 kernels are off, before it looks at its arguments; so the panic
+	// checks run with them on (no kernel runs: every call below panics or
+	// refuses first). Under the simulated generic class they are off.
+	defer func(a bool) { UseStockhamAVX2 = a }(UseStockhamAVX2)
+	UseStockhamAVX2 = true
 	panics := func(name, want string, f func()) {
 		t.Helper()
 		defer func() {
@@ -29,7 +35,6 @@ func TestFMAEntryPointsRefuse(t *testing.T) {
 		StockhamLastRunFMA(8, c, c, 4, 1, 3, 4, false, false) {
 		t.Error("an FMA entry point ran a shape it has no kernel for")
 	}
-	defer func(a bool) { UseStockhamAVX2 = a }(UseStockhamAVX2)
 	UseStockhamAVX2 = false
 	if StockhamPassFMA(4, 4, 1, c, c, c, false, false) || StockhamPassLayoutFMA(splitNone, 4, 4, 1, c, c, c, false, false) ||
 		StockhamStridedFMA(4, c, c, c, 4, 1, 4, 16, 4, 16, 0, true, true, false, false) || StockhamLastRunFMA(4, c, c, 4, 1, 4, 4, false, false) {

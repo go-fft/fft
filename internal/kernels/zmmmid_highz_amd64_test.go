@@ -25,8 +25,8 @@ var zmmMidHighZKernels = []struct {
 // TestZMMMidPassesZeroHighZ runs every 512-bit middle pass, both directions,
 // and reads Z16..Z31 on the same locked thread right after it returns.
 func TestZMMMidPassesZeroHighZ(t *testing.T) {
-	if !supportsAVX512F() || !supportsAVX512DQ() {
-		t.Skip("no AVX-512F+DQ")
+	if !hostCPU().avx512() { // not the raw probes: honour a simulated class
+		t.Skip("no AVX-512F+DQ (on this CPU or its simulated class)")
 	}
 	for _, k := range zmmMidHighZKernels {
 		r := k.r
