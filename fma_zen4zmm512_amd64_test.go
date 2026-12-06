@@ -25,12 +25,12 @@ func TestZen4Zmm512FMATable(t *testing.T) {
 		if !ok || !slices.Equal(c.factors, []int{12, 10, 12}) || c.fuse != fmaAll {
 			t.Fatalf("route on, 1440: %+v", c)
 		}
-		for n, f := range map[int][]int{1080: {15, 6, 12}, 1920: {12, 20, 8}} {
+		for n, f := range map[int][]int{1080: {15, 6, 12}, 1920: {12, 20, 8}, 1296: {6, 6, 3, 12}} {
 			if c, ok := got[n]; !ok || !slices.Equal(c.factors, f) || c.fuse != fmaAll {
 				t.Fatalf("route on, %d: %+v", n, c)
 			}
 		}
-		if in != nil && (len(got) != 4 || !slices.Equal(got[128].factors, []int{8, 4, 4})) {
+		if in != nil && (len(got) != 5 || !slices.Equal(got[128].factors, []int{8, 4, 4})) {
 			t.Fatalf("route on disturbed the other entries: %v", got)
 		}
 	}
@@ -50,14 +50,15 @@ func TestZen4Zmm512KeepsExactAndNoFMA(t *testing.T) {
 	isolatePlans(t)
 	defer func(m map[int]fmaChoice) { fmaTable = m }(fmaTable)
 	// Every length whose FMA plan the route changes or whose kernels it
-	// touches: complex 1440, 1080, 1920, 2160 and the RFFTs of 2880, 2160 and
-	// 3840 (complex halves 1440, 1080, 1920), forward and inverse.
+	// touches: complex 1440, 1080, 1920, 2160, 1296 and the RFFTs of 2880,
+	// 2160, 3840 and 2592 (complex halves 1440, 1080, 1920, 1296), forward
+	// and inverse.
 	type out struct {
 		c [][]complex128
 		f [][]float64
 	}
-	cl := []int{1440, 1080, 1920, 2160}
-	rl := []int{2880, 2160, 3840}
+	cl := []int{1440, 1080, 1920, 2160, 1296}
+	rl := []int{2880, 2160, 3840, 2592}
 	run := func() (o []out, f [][]int) {
 		forgetAllPlans()
 		for _, opt := range []Options{{Exact: true}, {NoFMA: true}} {
@@ -88,11 +89,15 @@ func TestZen4Zmm512KeepsExactAndNoFMA(t *testing.T) {
 	delete(off, 1440) // v0.49.3's table: no entries for these lengths
 	delete(off, 1080)
 	delete(off, 1920)
+	delete(off, 1296)
 	fmaTable = zen4Zmm512FMATable(off, false)
 	want, wantF := run()
 	fmaTable = zen4Zmm512FMATable(cloneFMATable(fmaTable), true)
 	if got := fmaFactors(1440); !slices.Equal(got, []int{12, 10, 12}) {
 		t.Fatalf("fmaFactors(1440) = %v with the route on", got)
+	}
+	if got := fmaFactors(1296); !slices.Equal(got, []int{6, 6, 3, 12}) {
+		t.Fatalf("fmaFactors(1296) = %v with the route on", got)
 	}
 	got, gotF := run()
 	for i, n := range cl {

@@ -1003,10 +1003,51 @@ review (same 7950X, 12 ABBA rounds of fresh processes, baseline v0.53.1,
 | MDCT 2,048 | 0.929 | | |
 
 Unchanged within noise, over that run and a 16-round one: `PlanN` 8x512,
-4x4x512 and 512x8 (1.005 to 1.011, though its length-512 axis is routed),
+4x4x512 and 512x8 (1.005 to 1.012, though its length-512 axis is routed),
 `RealPlan2` 512x512, FFT 256 and 1,024, `Plan32` 512.
 
 Not done here: FFTW's 16-point codelet does its butterflies with real-factor
 fused multiply-adds (the counts above); ours multiplies complex values the
 general way, and that form was not tried. The kernel was not measured on any
 other CPU, so the gate stays Zen 4 only.
+
+## 1,296 points as 6·6·3·12 (Zen 4)
+
+1,296 = 2^4·3^4 was the largest gap left against FFTW 3.3.10's AVX-512 build in
+the v0.52.0 sweep (1.117). Its default plan, 3·3·3·4·12, has no pass a 512-bit
+kernel serves, while FFTW's plan is `t1fv_9_avx512` · `t1fv_12_avx512` ·
+`n1fv_12_avx2` (`t1fv_9_avx2` · `t1fv_12_avx2` · `n1fv_12_avx2` for its AVX2
+build). On a Zen 4 with AVX-512 the default FMA plan is now 6·6·3·12
+(`zen4Zmm512FMATable`): two 512-bit radix-6 passes (ido 216 and 36), then a
+256-bit radix-3 pass and the 256-bit radix-12 last pass. No kernel is new.
+
+Per pass, one pinned core of a Ryzen 9 7950X, ns per call, best of nine batches:
+3·3·3·4·12 takes 327, 247, 243, 251 and 386 (last); 6·6·3·12 takes 344, 298, 294
+and 403. Of the 624 ordered factorizations screened (radices 2 to 20, at most
+five passes), 6·6·3·12 came first; over fifteen rotated rounds in one process it
+ran 1.106 (forward) and 1.112 (inverse) times faster than the default and won
+every round, ahead of 12·3·3·12 (1.088, 1.095), 3·6·6·12 (1.086, 1.094),
+6·3·6·12 (1.068, 1.066) and 9·12·12 (1.064, 1.072).
+
+The gate: fresh processes, 12 ABBA rounds (24 runs each), two pinned cores,
+1-minute load 1.3 to 2.9, base = v0.54.0. Medians in ns, core 5 / core 7:
+
+| transform | base | now | base / now | A/A | now / FFTW AVX-512 | now / FFTW AVX2 |
+|---|---:|---:|---:|---:|---:|---:|
+| FFT 1,296 | 1,512.3 / 1,516.8 | 1,379.9 / 1,394.9 | 1.096 / 1.087 | 1.002 / 1.001 | 1.008 / 1.029 | 0.817 / 0.840 |
+| IFFT 1,296 | 1,628.2 / 1,641.0 | 1,516.7 / 1,522.3 | 1.074 / 1.078 | 0.999 / 0.999 | | |
+| RFFT 2,592 | 1,890.5 / 1,908.1 | 1,788.2 / 1,789.9 | 1.057 / 1.066 | 0.996 / 1.000 | 1.012 / 1.000 | 0.828 / 0.840 |
+| FFT 1,440 (control) | 1,413.2 / 1,413.0 | 1,409.7 / 1,412.8 | 1.003 / 1.000 | 0.997 / 0.995 | | |
+
+Before the change the same runs put FFT 1,296 at 1.105 / 1.118 times FFTW's
+AVX-512 build and RFFT 2,592 at 1.070 / 1.066. The default bits of 1,296 (and
+of the transforms whose inner plan it is, an RFFT of 2,592 points for one)
+change on Zen 4, within the stated c2c bound: error ratio at most 0.158 for a
+bound of 1.5 against the double-double oracle (`TestZMMMidAccuracy`). `Exact`
+and `NoFMA` plans keep 3·3·3·4·12 and their bits
+(`TestZen4Zmm512KeepsExactAndNoFMA`), as does every other CPU.
+
+Not done here: a 512-bit radix-18 pass (18·6·12, and 18·12·12 for 2,592) would
+replace a radix-6 and a radix-3 pass by one; it is estimated, not measured. A
+512-bit radix-9 pass was measured for 1,080 points earlier and did not meet the
+pass gate (0.84 to 0.865 of the 256-bit one).
