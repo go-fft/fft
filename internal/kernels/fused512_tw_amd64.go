@@ -2,12 +2,12 @@
 
 package kernels
 
-// fused512bTwStore is the pass-1 table of the fused 512-point kernel, forward then
+// fused512TwStore is the pass-1 table of the fused 512-point kernel, forward then
 // inverse: per group of four columns and k1 = 1..15, 16 float64s, the real
 // parts of w512^(k1*b) twice each, then the imaginary parts twice each,
 // correctly rounded, signed for the direction (forward e^-i).
 // The data starts at index 4 (see alignedTable).
-var fused512bTwStore = [3848]float64{
+var fused512TwStore = [3848]float64{
 	0, 0, 0, 0,
 	1, 1, 0.9999247018391445, 0.9999247018391445,
 	0.9996988186962042, 0.9996988186962042, 0.9993223845883495, 0.9993223845883495,

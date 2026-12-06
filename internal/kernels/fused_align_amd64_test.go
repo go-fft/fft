@@ -18,6 +18,7 @@ func TestFusedTablesAligned(t *testing.T) {
 		"fused64":   {Fused64Table, fused64TwStore[:]},
 		"fused128":  {Fused128Table, fused128TwStore[:]},
 		"fused256":  {Fused256Table, fused256TwStore[:]},
+		"fused512":  {Fused512Table, fused512TwStore[:]},
 		"fused1024": {Fused1024Table, fused1024TwStore[:]},
 		"fused2048": {Fused2048Table, fused2048TwStore[:]},
 	} {

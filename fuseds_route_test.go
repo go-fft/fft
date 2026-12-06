@@ -57,14 +57,17 @@ func TestFusedSForcedRoute(t *testing.T) {
 	}
 }
 
-// TestFusedComplex128RoutesPrepare: the complex128 routes of 256, 1024 and 2048
+// TestFusedComplex128RoutesPrepare: the complex128 routes of 256, 512, 1024 and 2048
 // points answer yes (and align their table, once) only when their flag is on and
 // the length is theirs, on every platform.
 func TestFusedComplex128RoutesPrepare(t *testing.T) {
 	isolatePlans(t)
-	defer func(a, b, c bool) { fused256Enabled, fused1024Enabled, fused2048Enabled = a, b, c }(fused256Enabled, fused1024Enabled, fused2048Enabled)
-	fused256Enabled, fused1024Enabled, fused2048Enabled = true, true, true
-	for n, route := range map[int]func(int) bool{256: fused256Route, 1024: fused1024Route, 2048: fused2048Route} {
+	defer func(a, b, c, d bool) {
+		fused256Enabled, fused512Enabled, fused1024Enabled, fused2048Enabled = a, b, c, d
+	}(fused256Enabled, fused512Enabled, fused1024Enabled, fused2048Enabled)
+	routes := map[int]func(int) bool{256: fused256Route, 512: fused512Route, 1024: fused1024Route, 2048: fused2048Route}
+	fused256Enabled, fused512Enabled, fused1024Enabled, fused2048Enabled = true, true, true, true
+	for n, route := range routes {
 		if !route(n) {
 			t.Errorf("the route of %d points is off with its flag on", n)
 		}
@@ -72,8 +75,8 @@ func TestFusedComplex128RoutesPrepare(t *testing.T) {
 			t.Errorf("the route of %d points answers yes for %d", n, n+1)
 		}
 	}
-	fused256Enabled, fused1024Enabled, fused2048Enabled = false, false, false
-	for n, route := range map[int]func(int) bool{256: fused256Route, 1024: fused1024Route, 2048: fused2048Route} {
+	fused256Enabled, fused512Enabled, fused1024Enabled, fused2048Enabled = false, false, false, false
+	for n, route := range routes {
 		if route(n) {
 			t.Errorf("the route of %d points is on with its flag off", n)
 		}

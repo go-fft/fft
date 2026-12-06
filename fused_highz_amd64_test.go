@@ -28,6 +28,10 @@ func TestFusedKernelsZeroHighZ(t *testing.T) {
 	old256, old1024, old2048 := kernels.Fused256On, kernels.Fused1024On, kernels.Fused2048On
 	kernels.Fused256On, kernels.Fused1024On, kernels.Fused2048On = true, true, true
 	t.Cleanup(func() { kernels.Fused256On, kernels.Fused1024On, kernels.Fused2048On = old256, old1024, old2048 })
+	kernels.Fused512Prepare()
+	old512 := kernels.Fused512On
+	kernels.Fused512On = true
+	t.Cleanup(func() { kernels.Fused512On = old512 })
 
 	type kernel struct {
 		name string
@@ -43,6 +47,9 @@ func TestFusedKernelsZeroHighZ(t *testing.T) {
 	ks := []kernel{
 		{"fused256", c128(256, func(d, s []complex128, i bool) bool {
 			return kernels.Fused256((*[256]complex128)(d), (*[256]complex128)(s), i)
+		})},
+		{"fused512", c128(512, func(d, s []complex128, i bool) bool {
+			return kernels.Fused512((*[512]complex128)(d), (*[512]complex128)(s), i)
 		})},
 		{"fused1024", c128(1024, func(d, s []complex128, i bool) bool {
 			return kernels.Fused1024((*[1024]complex128)(d), (*[1024]complex128)(s), i)

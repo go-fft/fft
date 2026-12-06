@@ -39,21 +39,21 @@ GLOBL f256_bfef6297cff75cb0<>(SB), RODATA|NOPTR, $8
 DATA f256_bff0000000000000<>+0(SB)/8, $0xbff0000000000000
 GLOBL f256_bff0000000000000<>(SB), RODATA|NOPTR, $8
 
-// func fused512b(dst, src *[512]complex128, tw *float64, inv bool) (ok bool)
-TEXT ·fused512b(SB), NOSPLIT, $0-33
-	MOVBLZX ·Fused512bOn(SB), AX
+// func fused512(dst, src *[512]complex128, tw *float64, inv bool) (ok bool)
+TEXT ·fused512(SB), NOSPLIT, $0-33
+	MOVBLZX ·Fused512On(SB), AX
 	TESTL AX, AX
 	JZ no
 	MOVBLZX ·UseStockhamAVX512(SB), AX
 	TESTL AX, AX
 	JZ no
-	JMP ·fused512bbody(SB)
+	JMP ·fused512body(SB)
 no:
 	MOVB $0, ok+32(FP)
 	RET
 
-// func fused512bbody(dst, src *[512]complex128, tw *float64, inv bool) (ok bool)
-TEXT ·fused512bbody(SB), $8320-33
+// func fused512body(dst, src *[512]complex128, tw *float64, inv bool) (ok bool)
+TEXT ·fused512body(SB), $8320-33
 	MOVQ dst+0(FP), DI
 	MOVQ src+8(FP), SI
 	MOVQ tw+16(FP), DX

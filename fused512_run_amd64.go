@@ -7,5 +7,5 @@ import "github.com/go-fft/fft/internal/kernels"
 // array pointers, which panics on a short one. The other platforms' twin reports
 // false.
 func fused512Run(dst, src []complex128, inverse bool) bool {
-	return kernels.Fused512b((*[512]complex128)(dst), (*[512]complex128)(src), inverse)
+	return kernels.Fused512((*[512]complex128)(dst), (*[512]complex128)(src), inverse)
 }

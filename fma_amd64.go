@@ -62,7 +62,8 @@ func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
 // two-pass radix-32 plan (32·32, r32fma_amd64.s). Measured on a Ryzen 9 7950X,
 // one pinned core, fifteen rotated rounds (#121): 903 ns against 913 for the
 // FMA plan of the default factorization (8·8·16) and 959 unfused; 512 stays 8·8·8
-// (353 ns against 418 for 32·16, 437 for 16·32, 366 for 4·8·16). 2048 takes
+// (353 ns against 418 for 32·16, 437 for 16·32, 366 for 4·8·16) in this table, and where the fused 16x32 kernel
+// is on the plan runs that instead (fused512.go: 307 ns). 2048 takes
 // 32·8·8 on the 512-bit split route (zen4Split512FMALengths): 2518 ns against
 // 2494 for 8·8·8·4 before, 2215 with the route. Off that route a radix-32 first pass
 // has no interleaved kernel, runs in Go and is 4.8 times slower, which is why
