@@ -1,0 +1,13 @@
+PRFINAL n=1296 FFT  default            median 1462.3 ns ratio 1.000 wins 0/15
+PRFINAL n=1296 FFT  6,6,3,12           median 1321.9 ns ratio 1.106 wins 15/15
+PRFINAL n=1296 FFT  6,3,6,12           median 1369.3 ns ratio 1.068 wins 15/15
+PRFINAL n=1296 FFT  3,6,6,12           median 1345.9 ns ratio 1.086 wins 15/15
+PRFINAL n=1296 FFT  12,3,3,12          median 1343.7 ns ratio 1.088 wins 15/15
+PRFINAL n=1296 FFT  9,12,12            median 1374.3 ns ratio 1.064 wins 15/15
+PRFINAL n=1296 IFFT default            median 1467.1 ns ratio 1.000 wins 0/15
+PRFINAL n=1296 IFFT 6,6,3,12           median 1319.0 ns ratio 1.112 wins 15/15
+PRFINAL n=1296 IFFT 6,3,6,12           median 1376.0 ns ratio 1.066 wins 15/15
+PRFINAL n=1296 IFFT 3,6,6,12           median 1340.5 ns ratio 1.094 wins 15/15
+PRFINAL n=1296 IFFT 12,3,3,12          median 1339.2 ns ratio 1.095 wins 15/15
+PRFINAL n=1296 IFFT 9,12,12            median 1368.0 ns ratio 1.072 wins 15/15
+PASS

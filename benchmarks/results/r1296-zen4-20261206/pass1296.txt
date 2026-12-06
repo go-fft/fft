@@ -1,0 +1,39 @@
+PRPASSALL n=1296 facts=3,3,3,4,12 pass=0 r=3 l1=1 ido=432 split=1 wide=false best 326.5 ns = 0.252 ns/pt
+PRPASSALL n=1296 facts=3,3,3,4,12 pass=1 r=3 l1=3 ido=144 split=2 wide=false best 247.4 ns = 0.191 ns/pt
+PRPASSALL n=1296 facts=3,3,3,4,12 pass=2 r=3 l1=9 ido=48 split=2 wide=false best 242.7 ns = 0.187 ns/pt
+PRPASSALL n=1296 facts=3,3,3,4,12 pass=3 r=4 l1=27 ido=12 split=3 wide=false best 250.6 ns = 0.193 ns/pt
+PRPASSALL n=1296 facts=3,3,3,4,12 pass=4 r=12 l1=108 ido=1 split=0 wide=false best 386.0 ns = 0.298 ns/pt
+PRPASSALL n=1296 facts=3,3,3,4,12 sum 1453.4 ns whole 1460.3 ns
+PRPASSALL n=1296 facts=6,6,3,12 pass=0 r=6 l1=1 ido=216 split=0 wide=false best 343.9 ns = 0.265 ns/pt
+PRPASSALL n=1296 facts=6,6,3,12 pass=1 r=6 l1=6 ido=36 split=0 wide=false best 297.7 ns = 0.230 ns/pt
+PRPASSALL n=1296 facts=6,6,3,12 pass=2 r=3 l1=36 ido=12 split=4 wide=false best 294.0 ns = 0.227 ns/pt
+PRPASSALL n=1296 facts=6,6,3,12 pass=3 r=12 l1=108 ido=1 split=0 wide=false best 403.1 ns = 0.311 ns/pt
+PRPASSALL n=1296 facts=6,6,3,12 sum 1338.7 ns whole 1373.4 ns
+PRPASSALL n=1296 facts=6,3,6,12 pass=0 r=6 l1=1 ido=216 split=0 wide=false best 343.8 ns = 0.265 ns/pt
+PRPASSALL n=1296 facts=6,3,6,12 pass=1 r=3 l1=6 ido=72 split=4 wide=false best 295.0 ns = 0.228 ns/pt
+PRPASSALL n=1296 facts=6,3,6,12 pass=2 r=6 l1=18 ido=12 split=0 wide=false best 286.0 ns = 0.221 ns/pt
+PRPASSALL n=1296 facts=6,3,6,12 pass=3 r=12 l1=108 ido=1 split=0 wide=false best 385.8 ns = 0.298 ns/pt
+PRPASSALL n=1296 facts=6,3,6,12 sum 1310.5 ns whole 1357.5 ns
+PRPASSALL n=1296 facts=12,3,3,12 pass=0 r=12 l1=1 ido=108 split=0 wide=false best 395.2 ns = 0.305 ns/pt
+PRPASSALL n=1296 facts=12,3,3,12 pass=1 r=3 l1=12 ido=36 split=1 wide=false best 266.3 ns = 0.205 ns/pt
+PRPASSALL n=1296 facts=12,3,3,12 pass=2 r=3 l1=36 ido=12 split=3 wide=false best 269.1 ns = 0.208 ns/pt
+PRPASSALL n=1296 facts=12,3,3,12 pass=3 r=12 l1=108 ido=1 split=0 wide=false best 401.4 ns = 0.310 ns/pt
+PRPASSALL n=1296 facts=12,3,3,12 sum 1331.9 ns whole 1372.5 ns
+PRPASSALL n=1296 facts=9,12,12 pass=0 r=9 l1=1 ido=144 split=0 wide=false best 545.9 ns = 0.421 ns/pt
+PRPASSALL n=1296 facts=9,12,12 pass=1 r=12 l1=9 ido=12 split=0 wide=false best 402.6 ns = 0.311 ns/pt
+PRPASSALL n=1296 facts=9,12,12 pass=2 r=12 l1=108 ido=1 split=0 wide=false best 381.0 ns = 0.294 ns/pt
+PRPASSALL n=1296 facts=9,12,12 sum 1329.4 ns whole 1359.6 ns
+PRPASSALL n=1296 facts=12,9,12 pass=0 r=12 l1=1 ido=108 split=0 wide=false best 393.0 ns = 0.303 ns/pt
+PRPASSALL n=1296 facts=12,9,12 pass=1 r=9 l1=12 ido=12 split=0 wide=false best 568.9 ns = 0.439 ns/pt
+PRPASSALL n=1296 facts=12,9,12 pass=2 r=12 l1=108 ido=1 split=0 wide=false best 398.6 ns = 0.308 ns/pt
+PRPASSALL n=1296 facts=12,9,12 sum 1360.4 ns whole 1370.3 ns
+PRPASSALL n=1296 facts=12,12,9 pass=0 r=12 l1=1 ido=108 split=0 wide=false best 393.4 ns = 0.304 ns/pt
+PRPASSALL n=1296 facts=12,12,9 pass=1 r=12 l1=12 ido=9 split=0 wide=false best 524.1 ns = 0.404 ns/pt
+PRPASSALL n=1296 facts=12,12,9 pass=2 r=9 l1=144 ido=1 split=0 wide=false best 429.8 ns = 0.332 ns/pt
+PRPASSALL n=1296 facts=12,12,9 sum 1347.3 ns whole 1367.5 ns
+PRPASSALL n=1296 facts=9,6,6,4 pass=0 r=9 l1=1 ido=144 split=0 wide=false best 555.0 ns = 0.428 ns/pt
+PRPASSALL n=1296 facts=9,6,6,4 pass=1 r=6 l1=9 ido=24 split=0 wide=false best 314.7 ns = 0.243 ns/pt
+PRPASSALL n=1296 facts=9,6,6,4 pass=2 r=6 l1=54 ido=4 split=0 wide=false best 307.9 ns = 0.238 ns/pt
+PRPASSALL n=1296 facts=9,6,6,4 pass=3 r=4 l1=324 ido=1 split=0 wide=false best 250.1 ns = 0.193 ns/pt
+PRPASSALL n=1296 facts=9,6,6,4 sum 1427.8 ns whole 1405.9 ns
+PASS

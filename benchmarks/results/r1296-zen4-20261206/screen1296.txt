@@ -1,0 +1,27 @@
+PRDEFAULT n=1296 3,3,3,4,12 1466.9 ns (624 candidates)
+PRSCREEN n=1296 6,6,3,12               1327.6 ns ratio 1.105
+PRSCREEN n=1296 6,3,6,12               1337.0 ns ratio 1.097
+PRSCREEN n=1296 3,6,6,12               1338.1 ns ratio 1.096
+PRSCREEN n=1296 12,3,3,12              1338.9 ns ratio 1.096
+PRSCREEN n=1296 9,12,12                1356.5 ns ratio 1.081
+PRSCREEN n=1296 12,9,12                1361.2 ns ratio 1.078
+PRSCREEN n=1296 12,12,9                1372.4 ns ratio 1.069
+PRSCREEN n=1296 9,6,6,4                1379.2 ns ratio 1.064
+PRSCREEN n=1296 6,3,3,3,8              1400.4 ns ratio 1.047
+PRSCREEN n=1296 4,6,6,9                1416.8 ns ratio 1.035
+PRSCREEN n=1296 6,3,3,6,4              1416.9 ns ratio 1.035
+PRSCREEN n=1296 3,3,12,12              1422.1 ns ratio 1.031
+PRSCREEN n=1296 3,3,6,6,4              1423.4 ns ratio 1.031
+PRSCREEN n=1296 6,6,4,9                1426.4 ns ratio 1.028
+PRSCREEN n=1296 12,3,3,3,4             1434.0 ns ratio 1.023
+PRSCREEN n=1296 12,6,2,9               1435.4 ns ratio 1.022
+PRSCREEN n=1296 3,3,3,6,8              1437.7 ns ratio 1.020
+PRSCREEN n=1296 3,6,6,3,4              1440.7 ns ratio 1.018
+PRSCREEN n=1296 6,4,6,9                1440.9 ns ratio 1.018
+PRSCREEN n=1296 3,6,3,3,8              1442.9 ns ratio 1.017
+PRSCREEN n=1296 9,6,3,8                1443.6 ns ratio 1.016
+PRSCREEN n=1296 6,6,9,4                1447.3 ns ratio 1.014
+PRSCREEN n=1296 9,3,6,8                1452.9 ns ratio 1.010
+PRSCREEN n=1296 12,2,6,9               1454.3 ns ratio 1.009
+PRSCREEN n=1296 6,9,6,4                1455.6 ns ratio 1.008
+PASS

@@ -1,0 +1,37 @@
+GATEROW core=7 c2c n=1296 base     median 1516.8 min 1508.6 max 1557.8 runs 24
+GATEROW core=7 c2c n=1296 head     median 1394.9 min 1372.0 max 1481.0 runs 24
+GATEROW core=7 c2c n=1296 base2    median 1515.0 min 1509.0 max 1565.9 runs 24
+GATEROW core=7 c2c n=1296 fftw512  median 1356.2 min 1329.6 max 1434.4 runs 24
+GATEROW core=7 c2c n=1296 fftw2    median 1659.9 min 1613.8 max 1747.9 runs 24
+GATERATIO core=7 c2c n=1296 base/head 1.0874
+GATERATIO core=7 c2c n=1296 base/base2 1.0012
+GATERATIO core=7 c2c n=1296 base/fftw512 1.1184
+GATERATIO core=7 c2c n=1296 base/fftw2 0.9138
+GATEROW core=7 ic2c n=1296 base     median 1641.0 min 1631.5 max 1697.4 runs 24
+GATEROW core=7 ic2c n=1296 head     median 1522.3 min 1504.8 max 1582.2 runs 24
+GATEROW core=7 ic2c n=1296 base2    median 1643.4 min 1630.0 max 1747.7 runs 24
+GATEROW core=7 ic2c n=1296 fftw512  median 1383.1 min 1331.2 max 1461.0 runs 24
+GATEROW core=7 ic2c n=1296 fftw2    median 1684.8 min 1621.3 max 1787.5 runs 24
+GATERATIO core=7 ic2c n=1296 base/head 1.0779
+GATERATIO core=7 ic2c n=1296 base/base2 0.9985
+GATERATIO core=7 ic2c n=1296 base/fftw512 1.1864
+GATERATIO core=7 ic2c n=1296 base/fftw2 0.9739
+GATEROW core=7 r2c n=2592 base     median 1908.1 min 1891.0 max 1964.1 runs 24
+GATEROW core=7 r2c n=2592 head     median 1789.9 min 1772.9 max 1865.3 runs 24
+GATEROW core=7 r2c n=2592 base2    median 1907.8 min 1888.6 max 1955.8 runs 24
+GATEROW core=7 r2c n=2592 fftw512  median 1790.8 min 1736.0 max 1926.2 runs 24
+GATEROW core=7 r2c n=2592 fftw2    median 2131.7 min 2076.4 max 2253.1 runs 24
+GATERATIO core=7 r2c n=2592 base/head 1.0660
+GATERATIO core=7 r2c n=2592 base/base2 1.0002
+GATERATIO core=7 r2c n=2592 base/fftw512 1.0655
+GATERATIO core=7 r2c n=2592 base/fftw2 0.8951
+GATEROW core=7 c2c n=1440 base     median 1413.0 min 1388.5 max 1470.9 runs 24
+GATEROW core=7 c2c n=1440 head     median 1412.8 min 1393.0 max 1456.6 runs 24
+GATEROW core=7 c2c n=1440 base2    median 1419.9 min 1391.7 max 1558.0 runs 24
+GATEROW core=7 c2c n=1440 fftw512  median 1388.2 min 1343.4 max 1545.3 runs 24
+GATEROW core=7 c2c n=1440 fftw2    median 1668.8 min 1613.5 max 1789.4 runs 24
+GATERATIO core=7 c2c n=1440 base/head 1.0001
+GATERATIO core=7 c2c n=1440 base/base2 0.9951
+GATERATIO core=7 c2c n=1440 base/fftw512 1.0179
+GATERATIO core=7 c2c n=1440 base/fftw2 0.8468
+PASS

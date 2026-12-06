@@ -1,0 +1,55 @@
+=== RUN   TestAccuracyCoversEveryRoute
+--- PASS: TestAccuracyCoversEveryRoute (0.00s)
+=== RUN   TestAccuracyBound
+=== RUN   TestAccuracyBound/default
+=== RUN   TestAccuracyBound/fma
+--- PASS: TestAccuracyBound (9.12s)
+    --- PASS: TestAccuracyBound/default (9.06s)
+    --- PASS: TestAccuracyBound/fma (0.07s)
+=== RUN   TestZen4Zmm512FMATable
+--- PASS: TestZen4Zmm512FMATable (0.00s)
+=== RUN   TestZen4Zmm512KeepsExactAndNoFMA
+--- PASS: TestZen4Zmm512KeepsExactAndNoFMA (0.60s)
+=== RUN   TestZMMMidRealPlans
+--- PASS: TestZMMMidRealPlans (0.00s)
+=== RUN   TestZMMMidPlans
+--- PASS: TestZMMMidPlans (0.00s)
+=== RUN   TestZMMMidAccuracy
+    zmmmid_test.go:30: n=144 inverse=false seed=1: error ratio 0.146 (bound 1.5)
+    zmmmid_test.go:30: n=144 inverse=false seed=2: error ratio 0.126 (bound 1.5)
+    zmmmid_test.go:30: n=144 inverse=true seed=1: error ratio 0.140 (bound 1.5)
+    zmmmid_test.go:30: n=144 inverse=true seed=2: error ratio 0.151 (bound 1.5)
+    zmmmid_test.go:30: n=288 inverse=false seed=1: error ratio 0.144 (bound 1.5)
+    zmmmid_test.go:30: n=288 inverse=false seed=2: error ratio 0.144 (bound 1.5)
+    zmmmid_test.go:30: n=288 inverse=true seed=1: error ratio 0.148 (bound 1.5)
+    zmmmid_test.go:30: n=288 inverse=true seed=2: error ratio 0.162 (bound 1.5)
+    zmmmid_test.go:30: n=720 inverse=false seed=1: error ratio 0.149 (bound 1.5)
+    zmmmid_test.go:30: n=720 inverse=false seed=2: error ratio 0.148 (bound 1.5)
+    zmmmid_test.go:30: n=720 inverse=true seed=1: error ratio 0.147 (bound 1.5)
+    zmmmid_test.go:30: n=720 inverse=true seed=2: error ratio 0.145 (bound 1.5)
+    zmmmid_test.go:30: n=1080 inverse=false seed=1: error ratio 0.142 (bound 1.5)
+    zmmmid_test.go:30: n=1080 inverse=false seed=2: error ratio 0.141 (bound 1.5)
+    zmmmid_test.go:30: n=1080 inverse=true seed=1: error ratio 0.147 (bound 1.5)
+    zmmmid_test.go:30: n=1080 inverse=true seed=2: error ratio 0.138 (bound 1.5)
+    zmmmid_test.go:30: n=1296 inverse=false seed=1: error ratio 0.145 (bound 1.5)
+    zmmmid_test.go:30: n=1296 inverse=false seed=2: error ratio 0.148 (bound 1.5)
+    zmmmid_test.go:30: n=1296 inverse=true seed=1: error ratio 0.158 (bound 1.5)
+    zmmmid_test.go:30: n=1296 inverse=true seed=2: error ratio 0.157 (bound 1.5)
+    zmmmid_test.go:30: n=1440 inverse=false seed=1: error ratio 0.124 (bound 1.5)
+    zmmmid_test.go:30: n=1440 inverse=false seed=2: error ratio 0.125 (bound 1.5)
+    zmmmid_test.go:30: n=1440 inverse=true seed=1: error ratio 0.121 (bound 1.5)
+    zmmmid_test.go:30: n=1440 inverse=true seed=2: error ratio 0.126 (bound 1.5)
+    zmmmid_test.go:30: n=1920 inverse=false seed=1: error ratio 0.122 (bound 1.5)
+    zmmmid_test.go:30: n=1920 inverse=false seed=2: error ratio 0.122 (bound 1.5)
+    zmmmid_test.go:30: n=1920 inverse=true seed=1: error ratio 0.124 (bound 1.5)
+    zmmmid_test.go:30: n=1920 inverse=true seed=2: error ratio 0.122 (bound 1.5)
+    zmmmid_test.go:30: n=2160 inverse=false seed=1: error ratio 0.129 (bound 1.5)
+    zmmmid_test.go:30: n=2160 inverse=false seed=2: error ratio 0.129 (bound 1.5)
+    zmmmid_test.go:30: n=2160 inverse=true seed=1: error ratio 0.127 (bound 1.5)
+    zmmmid_test.go:30: n=2160 inverse=true seed=2: error ratio 0.128 (bound 1.5)
+    zmmmid_test.go:30: n=4320 inverse=false seed=1: error ratio 0.135 (bound 1.5)
+    zmmmid_test.go:30: n=4320 inverse=false seed=2: error ratio 0.134 (bound 1.5)
+    zmmmid_test.go:30: n=4320 inverse=true seed=1: error ratio 0.138 (bound 1.5)
+    zmmmid_test.go:30: n=4320 inverse=true seed=2: error ratio 0.135 (bound 1.5)
+--- PASS: TestZMMMidAccuracy (0.09s)
+PASS
