@@ -36,9 +36,7 @@ func znAVX2Route() func() {
 // kernels turned off after the plans were built).
 func TestZnFrameFallsBack(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockhamAVX2 {
-		t.Skip("no AVX2")
-	}
+	forceHostSIMD(t)
 	defer znAVX2Route()()
 	defer znSetMax(256, 512)()
 	defer func(a bool) { kernels.UseStockhamAVX2 = a }(kernels.UseStockhamAVX2)
@@ -73,9 +71,7 @@ func TestZnFrameFallsBack(t *testing.T) {
 // their length, forward and inverse, in place and not.
 func TestCsZnFrameHostRoute(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockhamAVX2 {
-		t.Skip("no AVX2")
-	}
+	forceHostSIMD(t)
 	defer znSetMax(0, 0)()
 	same := func(a, b []complex128) bool {
 		for i := range a {

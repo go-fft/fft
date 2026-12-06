@@ -76,7 +76,10 @@ func TestZmRowsMatchRun(t *testing.T) {
 			}
 		}
 	}
-	if znTwoPassMax > 0 && onFrame == 0 {
+	// The frame kernels are AVX2 code: with none (the simulated generic class)
+	// no axis can run on them, and the equality above is the Go passes against
+	// themselves; the AVX2 classes assert the frame route.
+	if znTwoPassMax > 0 && !noAVX2() && onFrame == 0 {
 		t.Fatal("no last axis ran on the frame kernels")
 	}
 	if axisByAxis == 0 {

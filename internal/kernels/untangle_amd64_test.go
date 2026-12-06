@@ -11,10 +11,8 @@ import (
 // step's VMOVDDUP at tw+8 reads), and do nothing below one pair of bins (or
 // for a negative m).
 func TestUntangleBoundsAVX2(t *testing.T) {
-	if !UseUntangleAVX2 {
-		t.Skip("no AVX2 on this CPU: the wrappers return before any bound check")
-	}
-	const m = 64 // pairs = 15, the kernels touch tw[1..31]
+	forceHostSIMD(t) // the wrappers return before any bound check without AVX2
+	const m = 64     // pairs = 15, the kernels touch tw[1..31]
 	ok := func() (dst, z, tw []complex128) {
 		return make([]complex128, m+1), make([]complex128, m), make([]complex128, 32)
 	}

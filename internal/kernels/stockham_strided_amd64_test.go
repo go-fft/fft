@@ -31,11 +31,9 @@ func sameC(a, b complex128) bool {
 // TestStockhamStridedSplitsThePass: a pass cut into strided pieces, chunk by
 // chunk and block by block or all blocks at once, gives the pass's bits.
 func TestStockhamStridedSplitsThePass(t *testing.T) {
+	forceHostSIMD(t)
 	a2, a512 := UseStockhamAVX2, UseStockhamAVX512
 	defer func() { UseStockhamAVX2, UseStockhamAVX512 = a2, a512 }()
-	if !a2 {
-		t.Skip("no AVX2")
-	}
 	const ido, l1, cnt = 64, 4, 16
 	for _, wide := range []bool{false, true} {
 		for _, r := range []int{4, 8} {

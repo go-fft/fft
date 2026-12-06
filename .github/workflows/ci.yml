@@ -130,10 +130,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # "generic" (no AVX2) is a class of the simulator but not of this matrix:
-        # no x86-64 GitHub runner lacks AVX2, 2271 blocks (every asm dispatch arm)
-        # are dead on it by definition, and it breaks TestExactGolden on a CPU
-        # no runner has.
+        # "generic" (no AVX2) is simulated on any x86-64 runner: the asm dispatch
+        # arms are dead there, and the tests that reach them force the host's
+        # SIMD on (forceHostSIMD); TestExactGolden has its own generic golden.
         include:
           - {class: zen4, attempt: 1}
           - {class: zen4, attempt: 2}
@@ -143,6 +142,7 @@ jobs:
           - {class: cascadelake, attempt: 3}
           - {class: zen3, attempt: 1}
           - {class: haswell, attempt: 1}
+          - {class: generic, attempt: 1}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -188,7 +188,7 @@ jobs:
           path: ${{ runner.temp }}/verdict/result
           if-no-files-found: error
 
-  # THE verdict of the CPU-class gate. Fails unless each of the four classes was
+  # THE verdict of the CPU-class gate. Fails unless each of the five classes was
   # judged (suite green and covblocks --max 0) by at least one lane. Two
   # different reds: a lane failed = a coverage/test failure to fix; a class "not
   # judged: no AVX-512 runner drawn, re-run" = no runner drew the AVX-512 CPU,
@@ -211,7 +211,7 @@ jobs:
           pattern: cpusim-*
           path: ${{ runner.temp }}/verdicts
       - name: Every class judged at least once
-        run: go run ./internal/cpusimjudge "${{ needs.cpusim.result }}" "$RUNNER_TEMP/verdicts" zen4 cascadelake zen3 haswell
+        run: go run ./internal/cpusimjudge "${{ needs.cpusim.result }}" "$RUNNER_TEMP/verdicts" zen4 cascadelake zen3 haswell generic
 
   # Security: known vulnerabilities reachable from this module (govulncheck,
   # pinned; it fails only when vulnerable code is actually called), and a short

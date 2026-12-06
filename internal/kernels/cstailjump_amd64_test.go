@@ -62,9 +62,7 @@ func csTJData(m int) (dst, z, tw []complex128) {
 // the two calls gave, at both widths, for every m to 600 and a few large
 // ones, untangle and retangle, in place and not.
 func TestCsTailJumpMatchesTwoCalls(t *testing.T) {
-	if !UseUntangleAVX2 {
-		t.Skip("no AVX2")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { UseUntangleAVX512 = v }(UseUntangleAVX512)
 	modes := []bool{false}
 	if UseUntangleAVX512 && intelHasAVX512 {

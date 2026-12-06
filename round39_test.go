@@ -51,9 +51,7 @@ func TestCl3StripWidth(t *testing.T) {
 // allocates holds two strips of it.
 func TestCl3WideStripsPlans(t *testing.T) {
 	isolatePlans(t)
-	if !stripAxes {
-		t.Skip("no batched kernels here")
-	}
+	forceStripAxes(t)
 	p := withWideStrips(true, 512, 512)
 	if p.sw[0] != 64 || p.stripCount(0) != 8 {
 		t.Errorf("512²: width %d, %d strips; want 64, 8", p.sw[0], p.stripCount(0))
@@ -79,9 +77,7 @@ func TestCl3WideStripsPlans(t *testing.T) {
 // three axes, and the real 2-D transform's columns.
 func TestCl3WideStripsMatch(t *testing.T) {
 	isolatePlans(t)
-	if !stripAxes {
-		t.Skip("no batched kernels here")
-	}
+	forceStripAxes(t)
 	shapes := [][]int{{512, 512}, {300, 1000}, {64, 4096}, {64, 64, 64}, {2, 256, 1024}}
 	if testing.Short() {
 		shapes = shapes[:2]

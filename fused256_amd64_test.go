@@ -254,21 +254,25 @@ func TestFused256Routing(t *testing.T) {
 		fused256Enabled, fmaAvailable, defaultFuses, pow2StockhamMax = e, a, d, m
 	}(fused256Enabled, fmaAvailable, defaultFuses, pow2StockhamMax)
 	fused256Enabled, fmaAvailable, defaultFuses, pow2StockhamMax = true, true, true, pow2StockhamMaxDefault()
-	if !NewPlan(256).sk.f256 || !NewPlanWith(256, Options{FMA: true}).sk.f256 {
-		t.Error("a default or FMA plan of 256 points does not take the fused kernel")
+	// Where the machine has no AVX2 (the simulated generic class) a power of
+	// two never reaches the Stockham engine (pow2StockhamMaxAMD64): a plan of
+	// 256 points is the iterative one, has no sk, and never takes the kernel.
+	took := func(p *Plan) bool { return p.sk != nil && p.sk.f256 }
+	if want := kernels.UseStockhamAVX2; took(NewPlan(256)) != want || took(NewPlanWith(256, Options{FMA: true})) != want {
+		t.Errorf("a default or FMA plan of 256 points: takes the fused kernel = %v, want %v", !want, want)
 	}
 	for name, o := range map[string]Options{"Exact": {Exact: true}, "NoFMA": {NoFMA: true}} {
-		if NewPlanWith(256, o).sk.f256 {
+		if took(NewPlanWith(256, o)) {
 			t.Errorf("%s plan takes the fused kernel", name)
 		}
 	}
 	for _, n := range []int{128, 255, 512, 1024} {
-		if p := NewPlan(n); p.sk != nil && p.sk.f256 {
+		if took(NewPlan(n)) {
 			t.Errorf("plan of %d points takes the fused kernel", n)
 		}
 	}
 	fused256Enabled = false
-	if newPlanA(256, arithDefault).sk.f256 {
+	if took(newPlanA(256, arithDefault)) {
 		t.Error("a plan built while the route is off takes the fused kernel")
 	}
 }
@@ -285,6 +289,7 @@ func TestFused256ForcedRoute(t *testing.T) {
 		enableFused(t)
 	}
 	isolatePlans(t)
+	forceHostSIMD(t)
 	defer func(e, a, d bool) { fused256Enabled, fmaAvailable, defaultFuses = e, a, d }(fused256Enabled, fmaAvailable, defaultFuses)
 	fused256Enabled, fmaAvailable, defaultFuses = true, kernels.UseFMA, true
 	p := NewPlan(256)

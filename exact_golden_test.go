@@ -32,10 +32,26 @@ import (
 // testdata/exact_golden_amd64_cpu_dependent.txt and filed on #121. The arm64
 // file has all 458 (one NEON route). An architecture
 // without a file (s390x, ppc64le, riscv64, loong64, 386) is skipped.
+//
+// A second amd64 set is for a CPU without AVX2 (goldenClass: the generic class
+// of the gofft_cpusim lane): testdata/exact_golden_amd64_generic.txt, all 458
+// cases and no CPU-dependent list, since with no SIMD kernel there is one route.
+// It was generated from a clean v0.28.16 tree whose CPU probes are masked to
+// "nothing" by testdata/exact_golden_amd64_generic_v02816.patch (the mask that
+// GOFFT_CPUSIM=generic applies, v0.28.16 predating the simulator), running the
+// same -golden.write step as the AVX2 set; the patch is the provenance. To
+// regenerate: clone the tag, `git apply` the patch, copy digest_test.go,
+// exact_cases_test.go, exact_golden_test.go, exact_golden_class_amd64_test.go
+// and testdata/exact_golden_amd64_generic_v02816_shim.go.txt (as shim_test.go)
+// there, and run `gotest -run '^TestExactGolden$' -golden.write .`.
+// The AVX2 digests do not hold there: the 141 of 269 shared cases that differ
+// are the reason for a second set, not a looser comparison.
 
 var goldenWrite = flag.Bool("golden.write", false, "write testdata/exact_golden_<GOARCH>.txt from the default calls (run against v0.28.16)")
 
-func goldenPath() string { return filepath.Join("testdata", "exact_golden_"+runtime.GOARCH+".txt") }
+func goldenPath() string {
+	return filepath.Join("testdata", "exact_golden_"+runtime.GOARCH+goldenClass()+".txt")
+}
 
 func readGolden(t *testing.T) map[string]string {
 	t.Helper()

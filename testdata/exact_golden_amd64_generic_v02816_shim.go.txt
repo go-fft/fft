@@ -1,0 +1,20 @@
+package fft
+
+// The v0.28.16 side of exact_cases_test.go, as exact_test.go describes it:
+// exact(o) is o (v0.28.16's default is the reference arithmetic), and
+// fftRealWithRef is FFTWith of the promoted signal. Copy as shim_test.go into a
+// clean v0.28.16 tree to run -golden.write (exact_golden_test.go).
+
+func exact(o Options) Options { return o }
+
+func fftRealWithRef(x []float64, o Options) []complex128 {
+	c := make([]complex128, len(x))
+	for i, v := range x {
+		c[i] = complex(v, 0)
+	}
+	return FFTWith(c, o)
+}
+
+func isolatePlans(interface{ Helper() }) {}
+
+func forgetAllPlans() {}

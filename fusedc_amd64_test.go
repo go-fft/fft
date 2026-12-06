@@ -235,6 +235,32 @@ func TestFusedCInPlace(t *testing.T) {
 	})
 }
 
+// TestFusedCRefusesGateOff: with its gate off a kernel refuses and writes
+// nothing, on any CPU class (the generic class has no AVX-512 to run it).
+func TestFusedCRefusesGateOff(t *testing.T) {
+	forFusedC(t, func(t *testing.T, c fusedCCase) {
+		old := *c.on
+		*c.on = false
+		t.Cleanup(func() { *c.on = old })
+		dst := make([]complex128, c.n)
+		if c.run(dst, make([]complex128, c.n), false) {
+			t.Fatalf("the fused %d kernel ran with its gate off", c.n)
+		}
+		wrap := fused64Run
+		if c.n == 128 {
+			wrap = fused128Run
+		}
+		if wrap(dst, make([]complex128, c.n), false) {
+			t.Fatalf("the fused %d plan wrapper ran with its gate off", c.n)
+		}
+		for i, v := range dst {
+			if v != 0 {
+				t.Fatalf("dst[%d] = %v written by a refusing kernel", i, v)
+			}
+		}
+	})
+}
+
 // TestFusedCGateIsLive: a kernel reads its gates at every call, writes nothing
 // when one is off, and the plan then falls back to its passes.
 func TestFusedCGateIsLive(t *testing.T) {
@@ -279,8 +305,10 @@ func TestFusedCRouting(t *testing.T) {
 		isolatePlans(t)
 		defer func(e, a, d bool) { *c.enabled, fmaAvailable, defaultFuses = e, a, d }(*c.enabled, fmaAvailable, defaultFuses)
 		*c.enabled, fmaAvailable, defaultFuses = true, true, true
-		if !c.routed(NewPlan(c.n)) || !c.routed(NewPlanWith(c.n, Options{FMA: true})) {
-			t.Error("a default or FMA plan does not take the fused kernel")
+		// 64 and 128 are powers of two: without AVX2 (the simulated generic
+		// class) they are iterative plans and take no kernel.
+		if want := !noAVX2(); c.routed(NewPlan(c.n)) != want || c.routed(NewPlanWith(c.n, Options{FMA: true})) != want {
+			t.Errorf("a default or FMA plan: takes the fused kernel = %v, want %v", !want, want)
 		}
 		for name, o := range map[string]Options{"Exact": {Exact: true}, "NoFMA": {NoFMA: true}} {
 			if p := NewPlanWith(c.n, o); p.f64 || p.f128 {

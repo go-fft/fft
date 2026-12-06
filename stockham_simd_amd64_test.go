@@ -18,9 +18,7 @@ import (
 // adds; the kernels never do.
 func TestStockhamPassMatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockhamAVX2 {
-		t.Skip("no AVX2 on this CPU: the scalar passes run and there is nothing to compare")
-	}
+	forceHostSIMD(t)
 	defer func(a, b bool) { kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = a, b }(kernels.UseStockhamAVX2, kernels.UseStockhamAVX512)
 	modes := []struct {
 		name         string
@@ -71,9 +69,7 @@ func TestStockhamPassMatchesScalar(t *testing.T) {
 // random sign draws and subnormals of mixed parity).
 func TestUntangleMatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseUntangleAVX2 {
-		t.Skip("no AVX2 on this CPU: the Go loop runs and there is nothing to compare")
-	}
+	forceHostSIMD(t)
 	defer func(v, w bool) { kernels.UseUntangleAVX2, kernels.UseUntangleAVX512 = v, w }(kernels.UseUntangleAVX2, kernels.UseUntangleAVX512)
 	sizes := []int{2048, 4097, 32768}
 	for m := 2; m <= 700; m++ {
@@ -104,9 +100,7 @@ func TestUntangleMatchesScalar(t *testing.T) {
 // bit for bit, the same way.
 func TestRetangleMatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseUntangleAVX2 {
-		t.Skip("no AVX2 on this CPU: the Go loop runs and there is nothing to compare")
-	}
+	forceHostSIMD(t)
 	defer func(v, w bool) { kernels.UseUntangleAVX2, kernels.UseUntangleAVX512 = v, w }(kernels.UseUntangleAVX2, kernels.UseUntangleAVX512)
 	sizes := []int{2048, 4097, 32768}
 	for m := 2; m <= 700; m++ {
@@ -144,9 +138,7 @@ func TestRetangleMatchesScalar(t *testing.T) {
 // between the rows of the strip would fail too.
 func TestStockhamBatchMatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockhamBatchAVX2 {
-		t.Skip("no AVX2 on this CPU: the Go batched pass runs and there is nothing to compare")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseStockhamBatchAVX2 = v }(kernels.UseStockhamBatchAVX2)
 	sentinel := complex(-7.25, 3.5)
 	for _, r := range []int{2, 3, 4, 5, 8} {

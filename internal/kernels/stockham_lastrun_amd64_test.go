@@ -10,11 +10,9 @@ import (
 // final-pass kernel of the same width computes, every output landing at
 // q·gap + c + j·os, and writes nothing else.
 func TestStockhamLastRunPlacesTheFinalPass(t *testing.T) {
+	forceHostSIMD(t)
 	a2, a512 := UseStockhamAVX2, UseStockhamAVX512
 	defer func() { UseStockhamAVX2, UseStockhamAVX512 = a2, a512 }()
-	if !a2 {
-		t.Skip("no AVX2")
-	}
 	for _, wide := range []bool{false, true} {
 		for _, r := range []int{2, 4, 8} {
 			for _, inverse := range []bool{false, true} {

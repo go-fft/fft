@@ -227,21 +227,25 @@ func TestFused2048Routing(t *testing.T) {
 		fused2048Enabled, fmaAvailable, defaultFuses, pow2StockhamMax = e, a, d, m
 	}(fused2048Enabled, fmaAvailable, defaultFuses, pow2StockhamMax)
 	fused2048Enabled, fmaAvailable, defaultFuses, pow2StockhamMax = true, true, true, pow2StockhamMaxDefault()
-	if !NewPlan(2048).sk.f2048 || !NewPlanWith(2048, Options{FMA: true}).sk.f2048 {
-		t.Error("a default or FMA plan of 2048 points does not take the fused kernel")
+	// Where the machine has no AVX2 (the simulated generic class) a power of
+	// two never reaches the Stockham engine (pow2StockhamMaxAMD64): a plan of
+	// 2048 points is the iterative one, has no sk, and never takes the kernel.
+	took := func(p *Plan) bool { return p.sk != nil && p.sk.f2048 }
+	if want := kernels.UseStockhamAVX2; took(NewPlan(2048)) != want || took(NewPlanWith(2048, Options{FMA: true})) != want {
+		t.Errorf("a default or FMA plan of 2048 points: takes the fused kernel = %v, want %v", !want, want)
 	}
 	for name, o := range map[string]Options{"Exact": {Exact: true}, "NoFMA": {NoFMA: true}} {
-		if NewPlanWith(2048, o).sk.f2048 {
+		if took(NewPlanWith(2048, o)) {
 			t.Errorf("%s plan takes the fused kernel", name)
 		}
 	}
 	for _, n := range []int{256, 1024, 2000, 4096} {
-		if p := NewPlan(n); p.sk != nil && p.sk.f2048 {
+		if took(NewPlan(n)) {
 			t.Errorf("plan of %d points takes the fused 2048 kernel", n)
 		}
 	}
 	fused2048Enabled = false
-	if newPlanA(2048, arithDefault).sk.f2048 {
+	if took(newPlanA(2048, arithDefault)) {
 		t.Error("a plan built while the route is off takes the fused kernel")
 	}
 }
@@ -257,6 +261,7 @@ func TestFused2048ForcedRoute(t *testing.T) {
 		enableFused2048(t)
 	}
 	isolatePlans(t)
+	forceHostSIMD(t)
 	defer func(e, a, d bool) { fused2048Enabled, fmaAvailable, defaultFuses = e, a, d }(fused2048Enabled, fmaAvailable, defaultFuses)
 	fused2048Enabled, fmaAvailable, defaultFuses = true, kernels.UseFMA, true
 	p := NewPlan(2048)
@@ -342,7 +347,13 @@ func TestFused2048RealPlan(t *testing.T) {
 	fused2048Enabled, fmaAvailable, defaultFuses = true, kernels.UseFMA, true
 	const n = 4096
 	p := NewRealPlan(n)
-	if p.half == nil || p.half.sk == nil || !p.half.sk.f2048 && kernels.UseStockhamAVX512 && kernels.Fused2048On && fmaAvailable {
+	if noAVX2() {
+		// No Stockham engine for a power of two: the half plan is the iterative
+		// one and never takes the kernel (the AVX2 classes assert the routing).
+		if p.half == nil || p.half.sk != nil {
+			t.Fatal("the half plan of a real transform of 4096 points is not the iterative one without AVX2")
+		}
+	} else if p.half == nil || p.half.sk == nil || !p.half.sk.f2048 && kernels.UseStockhamAVX512 && kernels.Fused2048On && fmaAvailable {
 		t.Fatal("the half plan of a real transform of 4096 points does not take the fused kernel")
 	}
 	x := accRealF64(n, 9)
