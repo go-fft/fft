@@ -25,7 +25,7 @@ func fused256body(dst, src *[256]complex128, tw *float64, inv bool) (ok bool)
 // the gates): the schedule of v0.34.0, kept for the tests that assert the two
 // give the same bits (TestFused256RewriteBitEqual, in this package: a wrapper
 // for it in non-test code was a statement only an AVX-512 runner could cover).
-// Only that test calls it, so the linker drops it from every binary.
+// Only that test calls it, so the linker drops it from every non-test binary.
 //
 //go:noescape
 func fused256ref(dst, src *complex128, tw *float64, inv bool) (ok bool)
