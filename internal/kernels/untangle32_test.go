@@ -12,9 +12,7 @@ import (
 // kernel runs, and do nothing below one group of four bins (or for a
 // negative m).
 func TestUntangle32Bounds(t *testing.T) {
-	if !UseUntangle32 {
-		t.Skip("no float32 untangle kernel on this CPU")
-	}
+	forceHostSIMD(t)
 	const m = 64 // quads = 7, the kernels touch tw[1..28]
 	ok := func() (dst, z, tw []complex64) {
 		return make([]complex64, m+1), make([]complex64, m), make([]complex64, 29)

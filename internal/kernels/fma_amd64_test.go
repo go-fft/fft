@@ -42,6 +42,50 @@ func TestFMAEntryPointsRefuse(t *testing.T) {
 	}
 }
 
+// TestFMAEntryPointsRun: with the host's SIMD forced on (the generic class
+// switches it off), each FMA entry point runs a kernel on a shape that has one
+// and reports true. Zero data: the kernels' results are held by the plan tests;
+// this holds that the wrappers dispatch.
+func TestFMAEntryPointsRun(t *testing.T) {
+	forceHostSIMD(t)
+	if !UseFMA {
+		t.Skip("no FMA3 on this hardware: the FMA classes cover these entry points")
+	}
+	c := make([]complex128, 256)
+	d := make([]complex128, 256)
+	if !StockhamPassFMA(4, 1, 4, c, d, nil, false, false) {
+		t.Error("StockhamPassFMA, ido 1: no kernel")
+	}
+	if !StockhamPassLayoutFMA(splitOut, 4, 4, 1, c, d, c, false, false) {
+		t.Error("StockhamPassLayoutFMA: no kernel")
+	}
+	if !UseStockhamBatchAVX2 {
+		t.Skip("no batched kernels on this hardware")
+	}
+	for _, inverse := range []bool{false, true} {
+		if !StockhamBatchPassFMA(4, 2, 1, c, d, c, 2, 2, 2, inverse) {
+			t.Error("StockhamBatchPassFMA: no kernel")
+		}
+	}
+	if !StockhamStridedFMA(4, c, d, c, 4, 1, 4, 16, 4, 16, 0, true, true, false, false) {
+		t.Error("StockhamStridedFMA: no kernel")
+	}
+	if !StockhamLastRunFMA(4, c, d, 4, 1, 4, 4, false, false) {
+		t.Error("StockhamLastRunFMA: no kernel")
+	}
+}
+
+// TestZnSelectorsFMA: the Zn selectors read the FMA half of the entry-point
+// table when asked for FMA kernels, whatever the host or simulated class.
+func TestZnSelectorsFMA(t *testing.T) {
+	if a, _, _ := znPass(8, 2, 0, false, false, true); a != znAddrs[znFMAAt+8] {
+		t.Errorf("znPass FMA: %#x", a)
+	}
+	if a, _ := znLast(8, false, false, true); a != znAddrs[znFMAAt+21+8] {
+		t.Errorf("znLast FMA: %#x", a)
+	}
+}
+
 // TestFMAKernelSelection: the selectors return the FMA twins at both widths,
 // and the default final-pass kernels where a radix has no twin.
 func TestFMAKernelSelection(t *testing.T) {

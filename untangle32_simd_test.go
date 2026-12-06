@@ -41,9 +41,7 @@ func f32rSignals(n int) [][]complex64 {
 
 func TestUntangle32MatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseUntangle32 {
-		t.Skip("no float32 untangle kernel on this CPU")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseUntangle32 = v }(kernels.UseUntangle32)
 	for _, m := range f32rSizes() {
 		tw := NewRealPlan32(2 * m).tw
@@ -66,9 +64,7 @@ func TestUntangle32MatchesScalar(t *testing.T) {
 
 func TestRetangle32MatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseUntangle32 {
-		t.Skip("no float32 untangle kernel on this CPU")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseUntangle32 = v }(kernels.UseUntangle32)
 	for _, m := range f32rSizes() {
 		tw := NewRealPlan32(2 * m).tw
@@ -100,9 +96,7 @@ func TestRetangle32MatchesScalar(t *testing.T) {
 // complete one zero-filled gives.
 func TestRealPlan32KernelsEndToEnd(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseUntangle32 {
-		t.Skip("no float32 untangle kernel on this CPU")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseUntangle32 = v }(kernels.UseUntangle32)
 	for _, n := range []int{18, 20, 64, 100, 256, 1000, 1024, 1080, 1920, 4096} {
 		p := NewRealPlan32(n)

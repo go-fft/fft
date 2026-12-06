@@ -31,9 +31,10 @@ func TestStockhamBatchPass32RejectsInconsistentLayouts(t *testing.T) {
 			StockhamBatchPass32(4, c.ido, c.l1, buf, buf, buf, c.w, c.sIn, c.sOut, false)
 		}()
 	}
-	if !UseStockhamBatch32 {
-		t.Skip("no float32 batched kernels on this CPU")
-	}
+	// StockhamBatchKernels32 reports the init gate; the forced gate below may be
+	// on where the simulated class turned the init one off.
+	initOn := UseStockhamBatch32
+	forceHostSIMD(t)
 	// Radix 4, ido 2, l1 2: 16 points of 3 values, stride 5: the last value
 	// is at 15·5+2 = 77; three twiddles.
 	for _, c := range []struct {
@@ -53,7 +54,7 @@ func TestStockhamBatchPass32RejectsInconsistentLayouts(t *testing.T) {
 	if StockhamBatchPass32(7, 2, 2, buf, buf, buf, 1, 1, 1, false) {
 		t.Error("radix 7 has no batched kernel")
 	}
-	if !StockhamBatchKernels32() {
+	if initOn && !StockhamBatchKernels32() {
 		t.Error("StockhamBatchKernels32 false where UseStockhamBatch32 is on")
 	}
 }

@@ -7,9 +7,7 @@ import "testing"
 // kernel touches, and counts below one (two negative ones multiply to a
 // positive length).
 func TestComp2PassRefuses(t *testing.T) {
-	if !UseStockhamAVX2 {
-		t.Skip("no AVX2: StockhamPass reports false before any check")
-	}
+	forceHostSIMD(t) // StockhamPass reports false before any check without AVX2
 	for _, r := range []int{10, 15, 20} {
 		ido, l1 := 4, 3
 		n := r * ido * l1

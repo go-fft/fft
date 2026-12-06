@@ -108,9 +108,7 @@ func f32simdTol(y []complex64) float64 {
 
 func TestStockham32PassMatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockham32 {
-		t.Skip("no float32 pass kernels on this machine")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseStockham32 = v }(kernels.UseStockham32)
 	// Every route of the lengths to 2,100 (routeSample), and a few large ones.
 	sizes := append([]int{4096, 8192, 16384, 20160, 45000, 65536, 65536 * 3, 1 << 17},
@@ -155,9 +153,7 @@ func TestStockham32PassMatchesScalar(t *testing.T) {
 // differs inside one pass is mostly absorbed by later sums.
 func TestStockham32EachPassMatchesScalar(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockham32 {
-		t.Skip("no float32 pass kernels on this machine")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseStockham32 = v }(kernels.UseStockham32)
 	kernels.UseStockham32 = true
 	for _, n := range []int{8, 12, 16, 20, 24, 32, 40, 48, 64, 72, 120, 128, 256, 512, 2048, 4096, 8192, 960, 1000, 1080, 4000, 20160} {

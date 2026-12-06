@@ -30,9 +30,7 @@ func znTables(r []int, m []uint8) (tw0, tw0c, tw1, tw1c []complex128) {
 // kernels up to ZnTwoPassMax and ZnThreePassMax points, every chain of
 // layouts the kernels accept, both directions, in place and not.
 func TestZnPlanMatchesPasses(t *testing.T) {
-	if !UseStockhamAVX2 {
-		t.Skip("no AVX2")
-	}
+	forceHostSIMD(t)
 	radices := []int{2, 3, 4, 5, 8, 9, 10, 12, 15, 16, 20}
 	var shapes [][]int
 	for _, a := range radices {
@@ -120,9 +118,7 @@ func TestZnPlanMatchesPasses(t *testing.T) {
 // transform or the layouts do not chain; Run reports false once the AVX2
 // kernels are off, and panics before any kernel runs on a short slice.
 func TestZnPlanRefuses(t *testing.T) {
-	if !UseStockhamAVX2 {
-		t.Skip("no AVX2")
-	}
+	forceHostSIMD(t)
 	for _, c := range []struct {
 		r []int
 		m []uint8

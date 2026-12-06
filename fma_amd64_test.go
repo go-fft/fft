@@ -165,6 +165,21 @@ func TestFMARotatingPassFallback(t *testing.T) {
 	}
 }
 
+// TestArmrealPassLKernel: arm64's rotating pass over many blocks on a stage of
+// a default (non-FMA) plan runs the AVX2 kernel when it is on (forced here: the
+// generic class has it off) and agrees with its Go reference.
+func TestArmrealPassLKernel(t *testing.T) {
+	forceHostSIMD(t)
+	st := &newSKPlanFactorsOpt(32, []int{4, 8}, false).stages[0]
+	in := fmaSignal(32*6, 17)
+	a, b := make([]complex128, len(in)), make([]complex128, len(in))
+	st.armrealPassL(a, in, 6*st.l1, false)
+	st.passScalarL(b, in, 6*st.l1, false)
+	if e := relRMS(a, b); e > 1e-15 {
+		t.Fatalf("armrealPassL: the kernel and its Go reference differ by %.3g", e)
+	}
+}
+
 // TestFMACascadeGoPasses: an FMA plan on the blocked schedule with the
 // kernels off (its Go passes over l1 blocks, strided pieces and final runs)
 // is its kernels' bits. Both kernel widths go off: a power of two is a wide

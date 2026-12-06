@@ -35,8 +35,9 @@ func r32SameBits(a, b []complex128) bool {
 // Go reference. And the radix-32 final pass runs a kernel (StockhamPassFMA
 // reports true) except in place, where it hands the pass to Go.
 func TestR32LastWidths(t *testing.T) {
-	if !UseStockhamAVX2 || !UseFMA {
-		t.Skip("no AVX2 and FMA3")
+	forceHostSIMD(t)
+	if !UseFMA {
+		t.Skip("no FMA3 on this hardware: the FMA kernels cannot run")
 	}
 	for l1 := 1; l1 <= 13; l1++ {
 		x := r32Data(32*l1, 0.37)
@@ -90,8 +91,9 @@ func TestZnPlanFMAMask(t *testing.T) {
 // the ones that keep their values in the output, for every mode, both
 // directions and both widths, with several groups and blocks.
 func TestR32SplitFrames(t *testing.T) {
-	if !UseStockhamAVX2 || !UseFMA {
-		t.Skip("no AVX2 and FMA3")
+	forceHostSIMD(t)
+	if !UseFMA {
+		t.Skip("no FMA3 on this hardware: the FMA kernels cannot run")
 	}
 	for _, wide := range []bool{false, true} {
 		if wide && !UseStockhamAVX512 {

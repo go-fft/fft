@@ -246,9 +246,7 @@ func TestStrips32Fit(t *testing.T) {
 // strips test holds it to them bit for bit), so there they agree to rounding.
 func TestBatchPass32MatchesGo(t *testing.T) {
 	isolatePlans(t)
-	if !kernels.UseStockhamBatch32 {
-		t.Skip("no float32 batched kernels on this CPU")
-	}
+	forceHostSIMD(t)
 	defer func(v bool) { kernels.UseStockhamBatch32 = v }(kernels.UseStockhamBatch32)
 	exact := !scalarFuses
 	for _, f := range [][]int{{2, 4}, {4, 2}, {2, 2, 2}, {3, 2, 3}, {2, 3}, {4, 4}, {5, 4}, {4, 5}, {8, 3}, {3, 8}, {2, 5, 2}, {8, 8}} {

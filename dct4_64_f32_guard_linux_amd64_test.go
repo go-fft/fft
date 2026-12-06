@@ -34,6 +34,7 @@ func guardedF32(t *testing.T, n int, end bool) []float32 {
 // the 64 elements of each stream, at either edge of a mapping, in and out of place.
 func TestDCT32KernelGuardPages(t *testing.T) {
 	const n = 64
+	forceDCT4Pair(t)
 	p := NewDCTPlan32(n, 4)
 	if !p.quad {
 		t.Skip("no float32 kernel on this CPU")

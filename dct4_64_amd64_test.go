@@ -33,9 +33,7 @@ const pairImpulseAbsTol = 2e-15
 // by the largest absolute error of any output. A relative RMS over 64 outputs
 // dilutes an error that touches a few of them; the absolute maximum does not.
 func TestDCT4N64PairKernelImpulses(t *testing.T) {
-	if !dct4PairAsm {
-		t.Skip("no AVX2 and FMA3 here: the pair kernels are not routed")
-	}
+	forceDCT4Pair(t)
 	p := NewDCTPlan(64, 4)
 	if !p.pair {
 		t.Fatal("the plan does not route its pair forms to the kernels")

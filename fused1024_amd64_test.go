@@ -262,6 +262,7 @@ func TestFused1024ForcedRoute(t *testing.T) {
 		enableFused1024(t)
 	}
 	isolatePlans(t)
+	forceHostSIMD(t)
 	defer func(e, a, d bool) { fused1024Enabled, fmaAvailable, defaultFuses = e, a, d }(fused1024Enabled, fmaAvailable, defaultFuses)
 	fused1024Enabled, fmaAvailable, defaultFuses = true, kernels.UseFMA, true
 	p := NewPlan(1024)
