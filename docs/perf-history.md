@@ -974,7 +974,30 @@ transforms whose inner plan is a default plan of 512 points (an `RFFT` of 1,024
 points, for one) take it too, and their bits change with it on Zen 4. The whole
 suite passes on the 7950X with the route on, which holds those families to
 their own bounds; only the 1-D complex transform and the `PlanN` rows have
-tests that name the route, and only the 1-D transform was timed.
+tests that name the route.
+
+On Zen 4 default plans those are `RealPlan` 1,024, DCT-I 513, DCT-II/III/IV
+1,024, MDCT 2,048, the rows of `PlanN` 512x512, 8x512 and 4x4x512, and
+`RealPlan2` 512x512 and 1,024x1,024. Bluestein and Rader plans route nothing
+through it. An independent re-measure during review (same 7950X, 12 ABBA rounds
+of fresh processes, baseline v0.53.1, A/A at most 1.005):
+
+| transform | over v0.53.1 | over FFTW AVX-512 | over FFTW AVX2 |
+|---|---:|---:|---:|
+| FFT 512 | 0.871 | 0.974 | 0.897 |
+| IFFT 512 | 0.897 | | |
+| RFFT 1,024 | 0.916 | 0.977 | |
+| IRFFT 1,024 | 0.910 | | |
+| `PlanN` 512x512 | 0.951 | 1.036 | |
+| `RealPlan2` 1,024x1,024 | 0.941 | | |
+| DCT-I 513 | 0.948 | | |
+| DCT-II 1,024 | 0.973 | | |
+| DCT-III 1,024 | 0.935 | | |
+| DCT-IV 1,024 | 0.908 | | |
+| MDCT 2,048 | 0.929 | | |
+
+Unchanged within noise: `PlanN` 8x512, 4x4x512 and 512x8, `RealPlan2` 512x512,
+FFT 256 and 1,024, `Plan32` 512.
 
 Not done here: FFTW's 16-point codelet does its butterflies with real-factor
 fused multiply-adds (the counts above); ours multiplies complex values the
