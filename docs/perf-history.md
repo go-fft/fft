@@ -912,4 +912,101 @@ those of 256 points already did. Only the 1-D transforms were timed here.
 Not done here: the rows and strips of a `PlanN` of these lengths still take
 their passes; the same in-register and tight radix-4 treatment
 has not been applied to the 256-, 1024- and 2048-point kernels or to the
-complex64 ones; 512 points remain behind both FFTW builds.
+complex64 ones; 512 points remained behind both FFTW builds at that release
+(the next section is the kernel that changed it).
+
+## Fused 512-point complex128 kernel (Zen 4)
+
+At v0.53.1, 512 points was the last complex128 power of two up to 2,048 behind
+both FFTW 3.3.10 builds on the 7950X (1.01 to 1.03 against AVX2, 1.12 to 1.13
+against AVX-512, below). FFTW's AVX-512 plan there is one twiddle pass of
+radix 32 over 16-point codelets: its wisdom names `t1fv_32_avx512` and
+`n2fv_16_avx2`. The headers of those codelets (`dft/simd/common/t1fv_32.c`,
+`n2fv_16.c`) give their operation counts: 119 additions, 62 multiplications and
+98 fused multiply-adds for the radix-32 pass, 38 additions and 34 fused
+multiply-adds for the 16-point DFT.
+
+The lever is the looped builder of the 1024- and 2048-point kernels at 512:
+`internal/genfused256` writes `internal/kernels/fused512_amd64.s`, two passes
+(A-point DFTs with the twiddles folded in, a 4x4 transpose into a frame, then
+B-point DFTs with contiguous stores), reached from `Plan.execute` in one call.
+The four A x B the builder takes were generated and measured on the kernel
+alone (core 5, five runs of 300 ms, forward):
+
+| A x B | ns a call |
+|---|---:|
+| 16 x 32 | 309.6 to 313.6 |
+| 32 x 16 | 323.5 to 331.9 |
+| 8 x 64 | 371.4 to 379.2 |
+| 64 x 8 | 370.6 to 373.9 |
+
+16 x 32 is the one kept (`cfg512`); the other three were prototypes and are not
+in the tree. The two 64-point variants spill (a 64-point DFT does not fit the 32
+zmm registers).
+
+Through `Plan.FFT` (12 interleaved rounds of fresh processes in a random order,
+cores 5 and 7 alternating, 300 ms per sample, median ns, load 1.8 to 2.1;
+baseline v0.53.1 measured twice in the same session as an A/A control):
+
+| n | v0.53.1 | v0.53.1 again | this change | FFTW AVX2 | FFTW AVX-512 | over v0.53.1 | over AVX2 | over AVX-512 |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 354.2 | 353.1 | 307.2 | 344.9 | 314.9 | 0.867 | 0.891 | 0.976 |
+
+The A/A ratio is 0.997 and the two baselines never differ by more than 2.4% in
+a round. An earlier run of 10 rounds on the prototype gave 353.4, 353.3, 307.4,
+349.4 and 313.5 ns (0.870, 0.880, 0.981). The inverse runs at the forward's
+speed on the kernel alone (298.6 to 303.6 ns against 298.8 to 300.2).
+
+Accuracy (`fused512_amd64_test.go`, against the double-double DFT): the worst
+relative RMS error over the test signals is 1.93e-16, forward and inverse, for a
+stated c2c bound of 3e-15; the worst error of a unit impulse's response is
+3.24e-16 (cap 2e-15), over 1 and i at every one of the 512 positions in both
+directions; and 1e-14 added to a table entry fails that test at the bins the
+entry feeds (`TestFused512ImpulseMutation`). The default bits of 512 points
+change on Zen 4, within the bound; `Options.Exact` and `NoFMA` plans and every
+other CPU keep the 8·8·8 passes. The gate is `kernels.Fused512On` (AVX-512 with
+DQ and a Zen 4), read at every call; the table is aligned to 64 bytes in place;
+the kernel zeroes Z16 to Z31 before `VZEROUPPER`; a call allocates nothing.
+
+Which paths take the kernel: the route is a flag of the 1-D plan and of the
+frame plan a `PlanN` runs its rows with, as for 256 and 1024 points. So the
+transforms whose inner plan is a default plan of 512 points (an `RFFT` of 1,024
+points, for one) take it too, and their bits change with it on Zen 4. The whole
+suite passes on the 7950X with the route on, which holds those families to
+their own bounds; only the 1-D complex transform and the `PlanN` rows have
+tests that name the route.
+
+On Zen 4 default plans those are `RealPlan` 1,024, DCT-I 513, DCT-II/III/IV
+1,024, MDCT 2,048, the length-512 axes of `PlanN` 512x512, 8x512, 512x8 and
+4x4x512, and `RealPlan2` 512x512 and 1,024x1,024. Bluestein plans reach it as
+well: the convolution runs on a cached plan of the same arithmetic
+(`cachedPlanA(p.m, p.ar)`), of length `bestConvLen(2n-1)`, which is 512 for n
+from 225 to 256; the 20 of those lengths that are Bluestein plans are 226 to
+230, 232, 233, 235 to 239, 244, 246 to 249 and 253 to 255 (the primes 227, 229,
+233 and 239 among them; read from the plans, not timed). A Rader plan cannot:
+it would need n = 513, which is not prime. An independent re-measure during
+review (same 7950X, 12 ABBA rounds of fresh processes, baseline v0.53.1,
+|A/A - 1| at most 0.006):
+
+| transform | over v0.53.1 | over FFTW AVX-512 | over FFTW AVX2 |
+|---|---:|---:|---:|
+| FFT 512 | 0.871 | 0.974 | 0.897 |
+| IFFT 512 | 0.897 | | |
+| RFFT 1,024 | 0.916 | 0.977 | |
+| IRFFT 1,024 | 0.910 | | |
+| `PlanN` 512x512 | 0.951 | 1.036 | |
+| `RealPlan2` 1,024x1,024 | 0.941 | | |
+| DCT-I 513 | 0.948 | | |
+| DCT-II 1,024 | 0.973 | | |
+| DCT-III 1,024 | 0.935 | | |
+| DCT-IV 1,024 | 0.908 | | |
+| MDCT 2,048 | 0.929 | | |
+
+Unchanged within noise, over that run and a 16-round one: `PlanN` 8x512,
+4x4x512 and 512x8 (1.005 to 1.011, though its length-512 axis is routed),
+`RealPlan2` 512x512, FFT 256 and 1,024, `Plan32` 512.
+
+Not done here: FFTW's 16-point codelet does its butterflies with real-factor
+fused multiply-adds (the counts above); ours multiplies complex values the
+general way, and that form was not tried. The kernel was not measured on any
+other CPU, so the gate stays Zen 4 only.

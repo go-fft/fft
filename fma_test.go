@@ -380,6 +380,9 @@ func TestFMAStripsMatchLines(t *testing.T) {
 	// The same for the lines of 64 and 128 points (fusedc.go).
 	defer func(a, b bool) { fused64Enabled, fused128Enabled = a, b }(fused64Enabled, fused128Enabled)
 	fused64Enabled, fused128Enabled = false, false
+	// And for the lines of 512 points (fused512.go).
+	defer func(a bool) { fused512Enabled = a }(fused512Enabled)
+	fused512Enabled = false
 	lens := append([]int{153, 171, 207, 1000, 1024, 1080}, fmaSweep(2, 600)...)
 	for _, n := range lens {
 		sh := []int{n, 3}

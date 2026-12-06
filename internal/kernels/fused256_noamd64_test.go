@@ -26,6 +26,13 @@ func TestFused256Stubs(t *testing.T) {
 	if Fused64Table(false) != nil || Fused128Table(true) != nil {
 		t.Error("Fused64Table or Fused128Table is not nil off amd64")
 	}
+	Fused512Prepare()
+	if Fused512On || Fused512(new([512]complex128), new([512]complex128), false) {
+		t.Error("Fused512On is true, or Fused512 reports a transform, off amd64")
+	}
+	if Fused512Table(false) != nil || Fused512Table(true) != nil {
+		t.Error("Fused512Table is not nil off amd64")
+	}
 	if Fused1024On {
 		t.Error("Fused1024On is true off amd64")
 	}
