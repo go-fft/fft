@@ -32,6 +32,10 @@ const (
 	ClassZen3        = "zen3"
 	ClassHaswell     = "haswell"
 	ClassGeneric     = "generic"
+	// ClassGenericIntel is generic with the vendor: a GenuineIntel part without
+	// AVX2, whose radix rule and cascade threshold still read IntelCPU. It needs
+	// no host capability, so any x86-64 runner judges it.
+	ClassGenericIntel = "generic-intel"
 )
 
 // cpuClasses are the simulated CPUs. The signatures are CPUID.1:EAX of a real
@@ -45,6 +49,8 @@ var cpuClasses = map[string]cpuFeatures{
 	ClassZen3:        {AVX2: true, AMD: true, AMDFamily19: true, Signature: 0x00A20F10},
 	ClassHaswell:     {AVX2: true, Intel: true, Signature: 0x000306C3},
 	ClassGeneric:     {},
+
+	ClassGenericIntel: {Intel: true},
 }
 
 // SimulatedClass is the GOFFT_CPUSIM class in force ("" when none).
@@ -85,7 +91,7 @@ func CanSimulate(name string) error {
 func classFor(name string, host cpuFeatures) (cpuFeatures, error) {
 	want, ok := cpuClasses[name]
 	if !ok {
-		return cpuFeatures{}, fmt.Errorf("unknown class %q (zen4, cascadelake, zen3, haswell, generic)", name)
+		return cpuFeatures{}, fmt.Errorf("unknown class %q (zen4, cascadelake, zen3, haswell, generic, generic-intel)", name)
 	}
 	for _, c := range [...]struct {
 		name       string

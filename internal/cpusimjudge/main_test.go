@@ -20,9 +20,10 @@ func mkdirs(t *testing.T, names ...string) string {
 }
 
 func TestRun(t *testing.T) {
-	all := []string{"zen4", "cascadelake", "zen3", "haswell"}
+	all := []string{"zen4", "cascadelake", "zen3", "haswell", "generic", "generic-intel"}
 	full := []string{"cpusim-zen4-1-skipped", "cpusim-zen4-2-judged", "cpusim-cascadelake-1-judged",
-		"cpusim-zen3-1-judged", "cpusim-haswell-1-judged", "junk", "cpusim-x-judged", "cpusim-y-1-weird"}
+		"cpusim-zen3-1-judged", "cpusim-haswell-1-judged", "cpusim-generic-1-judged",
+		"cpusim-generic-intel-1-judged", "junk", "cpusim-x-judged", "cpusim-y-1-weird"}
 	for _, c := range []struct {
 		name   string
 		args   func(dir string) []string
@@ -41,11 +42,19 @@ func TestRun(t *testing.T) {
 		{name: "all judged", args: func(d string) []string { return append([]string{"success", d}, all...) },
 			dirs: full, rc: 0, out: "zen4: 1 judged, 1 skipped", noErrw: true},
 		{name: "avx512 class never drawn", args: func(d string) []string { return append([]string{"success", d}, all...) },
-			dirs: []string{"cpusim-zen4-1-skipped", "cpusim-cascadelake-1-judged", "cpusim-zen3-1-judged", "cpusim-haswell-1-judged"},
-			rc:   1, errw: "CPU class zen4 not judged: no AVX-512 runner drawn, re-run"},
+			dirs: []string{"cpusim-zen4-1-skipped", "cpusim-cascadelake-1-judged", "cpusim-zen3-1-judged", "cpusim-haswell-1-judged",
+				"cpusim-generic-1-judged", "cpusim-generic-intel-1-judged"},
+			rc: 1, errw: "CPU class zen4 not judged: no AVX-512 runner drawn, re-run"},
 		{name: "plain class silent", args: func(d string) []string { return append([]string{"success", d}, all...) },
-			dirs: []string{"cpusim-zen4-1-judged", "cpusim-cascadelake-1-judged", "cpusim-zen3-1-judged"},
-			rc:   1, errw: "CPU class haswell not judged: no lane reported a verdict"},
+			dirs: []string{"cpusim-zen4-1-judged", "cpusim-cascadelake-1-judged", "cpusim-zen3-1-judged",
+				"cpusim-generic-1-judged", "cpusim-generic-intel-1-judged"},
+			rc: 1, errw: "CPU class haswell not judged: no lane reported a verdict, re-run"},
+		{name: "generic-intel never reported", args: func(d string) []string { return append([]string{"success", d}, all...) },
+			dirs: []string{"cpusim-zen4-1-judged", "cpusim-cascadelake-1-judged", "cpusim-zen3-1-judged",
+				"cpusim-haswell-1-judged", "cpusim-generic-1-judged"},
+			rc: 1, errw: "CPU class generic-intel not judged: no lane reported a verdict (it needs no host feature"},
+		{name: "hyphenated class parses", args: func(d string) []string { return []string{"success", d, "generic-intel"} },
+			dirs: []string{"cpusim-generic-intel-1-judged"}, rc: 0, out: "generic-intel: 1 judged, 0 skipped", noErrw: true},
 	} {
 		dir := mkdirs(t, c.dirs...)
 		var out, errb bytes.Buffer

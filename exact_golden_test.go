@@ -35,8 +35,14 @@ import (
 //
 // A second amd64 set is for a CPU without AVX2 (goldenClass: the generic class
 // of the gofft_cpusim lane): testdata/exact_golden_amd64_generic.txt, all 458
-// cases and no CPU-dependent list, since with no SIMD kernel there is one route.
-// It was generated from a clean v0.28.16 tree whose CPU probes are masked to
+// cases and no CPU-dependent list: with no SIMD kernel a result no longer
+// depends on the CPU's AVX-512 or AMD family, but the vendor still routes (the
+// radix rule and the cascade threshold read IntelCPU), so a GenuineIntel part
+// without AVX2 has its own set, testdata/exact_golden_amd64_generic_intel.txt
+// (the generic-intel class of the lane), generated the same way from
+// testdata/exact_golden_amd64_generic_intel_v02816.patch (IntelCPU and
+// detectedCPU.Intel true); it differs from the generic set in 7 digests, all
+// float32 and With forms at n=16384. The generic one was generated from a clean v0.28.16 tree whose CPU probes are masked to
 // "nothing" by testdata/exact_golden_amd64_generic_v02816.patch (the mask that
 // GOFFT_CPUSIM=generic applies, v0.28.16 predating the simulator), running the
 // same -golden.write step as the AVX2 set; the patch is the provenance. To

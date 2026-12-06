@@ -77,11 +77,16 @@ func TestZnPlanFMAMask(t *testing.T) {
 	if ZnPlanForWideFMA([]int{4, 4}, []uint8{0, 0}, tw, tw, nil, nil, false, []bool{true}) != nil {
 		t.Error("a mask shorter than the plan was accepted")
 	}
-	if !UseStockhamAVX2 {
-		return
-	}
 	a := ZnPlanForWideFMA([]int{4, 4}, []uint8{0, 0}, tw, tw, nil, nil, false, []bool{true, false})
 	b := ZnPlanForWideFMA([]int{4, 4}, []uint8{0, 0}, tw, tw, nil, nil, false, []bool{false, false})
+	if !UseStockhamAVX2 {
+		// A right-sized mask reaches the binder, which has no frame kernel to
+		// bind without AVX2.
+		if a != nil || b != nil {
+			t.Error("a frame plan was built without AVX2")
+		}
+		return
+	}
 	if a == nil || b == nil || a.addr[0][0] != znAddrs[znFMAAt+4] || b.addr[0][0] != znAddrs[4] || a.addr[0][1] != znAddrs[21+4] {
 		t.Error("the frame plan did not bind the pass kernels its mask says")
 	}
