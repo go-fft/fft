@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version: '1.27.3'
+          go-version: '1.27.4'
       - run: go version
       # Not on Windows: its checkout converts line endings to CRLF, and gofmt
       # then flags every file. Formatting does not depend on the OS.
@@ -99,20 +99,11 @@ jobs:
           # amd64 one 562 s of the 600 s go test timeout. -race runs on every shard
           # (Windows amd64, macOS arm64), so both architectures keep it.
           go test -coverpkg="$COVERPKG" -coverprofile=cover.out ./...
-          go tool cover -func=cover.out | tail -n 25
-          cov=$(go tool cover -func=cover.out | tail -1 | awk '{print $3}' | tr -d '%')
-          echo "coverage: ${cov}%"
-          awk -v t="$cov" 'BEGIN { exit !(t+0 >= 100.0) }' || {
-            echo "::error::coverage ${cov}% < 100%"; exit 1; }
-      # When the gate fails, name the blocks it missed: the percentage alone says
-      # a runner's CPU left code uncovered, not which code (go-fft/fft#177).
-      - name: Name the uncovered blocks
-        if: failure() && matrix.shard == ''
-        continue-on-error: true
-        shell: bash
-        run: |
+          # covblocks counts uncovered blocks (go tool cover -func rounds 99.95% to
+          # 100.0%) and names each one, so a runner's CPU that left code uncovered
+          # says which code (go-fft/fft#177).
           GOBIN="$RUNNER_TEMP/bin" go -C "${{ github.workspace }}/tools/covblocks" install github.com/go-fleettools/fleettools/cmd/covblocks
-          "$RUNNER_TEMP/bin/covblocks" cover.out
+          "$RUNNER_TEMP/bin/covblocks" --max 0 cover.out
 
   # Security: known vulnerabilities reachable from this module (govulncheck,
   # pinned; it fails only when vulnerable code is actually called), and a short

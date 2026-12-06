@@ -149,6 +149,8 @@ func (p *Plan32) execute(dst, src []complex64, inverse bool) {
 			ok = fusedS4096Run(dst, src, inverse)
 		case 8192:
 			ok = fusedS8192Run(dst, src, inverse)
+		case fusedSFake:
+			ok = fusedSFakeRun(dst, src)
 		}
 		if ok {
 			return
