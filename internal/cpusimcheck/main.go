@@ -22,14 +22,17 @@ import (
 
 var osExit = os.Exit
 
-func main() { osExit(run(os.Args[1:], os.Stdout, os.Stderr)) }
+func main() { osExit(run(os.Args[1:], kernels.CanSimulate, os.Stdout, os.Stderr)) }
 
-func run(args []string, stdout, stderr io.Writer) int {
+// run takes the host probe as a parameter so the test drives every outcome
+// whatever CPU it runs on: the gate must not need a host to lack AVX-512 to
+// cover the skip branch.
+func run(args []string, can func(string) error, stdout, stderr io.Writer) int {
 	if len(args) != 1 {
 		fmt.Fprintln(stderr, "usage: cpusimcheck <class>")
 		return 2
 	}
-	err := kernels.CanSimulate(args[0])
+	err := can(args[0])
 	switch {
 	case err == nil:
 		fmt.Fprintf(stdout, "class %s: this host can simulate it\n", args[0])
