@@ -29,7 +29,7 @@ func supportsAVX512F() bool
 // the fft package's radix rule (route_amd64.go), which was measured to differ
 // between Intel and AMD; no result depends on it. A hypervisor reporting its
 // own vendor string reads as false, which keeps the default rule.
-var IntelCPU = isGenuineIntel()
+var IntelCPU = hostCPU().Intel
 
 // isGenuineIntel is the go-asmgen CPUID leaf-0 vendor probe (cpu_amd64.s).
 func isGenuineIntel() bool
