@@ -34,16 +34,26 @@ func (c cpuFeatures) avx512() bool { return c.AVX512F && c.AVX512DQ }
 // CPUID.7.0:EBX bit 17, with the OS saving opmask and ZMM state.
 func supportsAVX512DQ() bool
 
-// detectedCPU is the hardware this process runs on.
-var detectedCPU = cpuFeatures{
-	AVX2:        useAVX2,
-	AVX512F:     supportsAVX512F(),
-	AVX512DQ:    supportsAVX512DQ(),
-	Intel:       isGenuineIntel(),
-	AMD:         isAuthenticAMD(),
-	AMDFamily19: isFamily19(),
-	Signature:   cpuidSignature(),
+// probedCPU is what the probes report, before any simulation.
+func probedCPU() cpuFeatures {
+	return cpuFeatures{
+		AVX2:        supportsAVX2(),
+		AVX512F:     supportsAVX512F(),
+		AVX512DQ:    supportsAVX512DQ(),
+		Intel:       isGenuineIntel(),
+		AMD:         isAuthenticAMD(),
+		AMDFamily19: isFamily19(),
+		Signature:   cpuidSignature(),
+	}
 }
+
+// hostCPU is the hardware this process runs on, as every init-time table sees
+// it: the probes through simulate, which is the identity unless the gofft_cpusim
+// build tag is set (cpusim_amd64.go, go-fft/fft CPU-class coverage gate).
+func hostCPU() cpuFeatures { return simulate(probedCPU()) }
+
+// detectedCPU is the hardware this process runs on.
+var detectedCPU = hostCPU()
 
 // cpuidSignature is CPUID leaf 1's EAX, go-asmgen's SignatureProbe (cpu_amd64.s).
 func cpuidSignature() uint32
