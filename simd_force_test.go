@@ -1,6 +1,7 @@
 package fft
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/go-fft/fft/internal/kernels"
@@ -29,8 +30,14 @@ func forceHostSIMD(t *testing.T) {
 // the simulated generic class leaves off.
 func forceStripAxes(t *testing.T) {
 	t.Helper()
-	forceHostSIMD(t)
 	s, s32 := stripAxes, stripAxes32
+	// Forcing the switches is meaningful only where the strip-axis engine
+	// exists: amd64 (the classes switch it off at init). Elsewhere a false
+	// switch means no such plans, and the amd64 classes cover the path.
+	if runtime.GOARCH != "amd64" && !s {
+		t.Skipf("GOARCH=%s has no strip-axis plans: the amd64 classes cover this path", runtime.GOARCH)
+	}
+	forceHostSIMD(t)
 	t.Cleanup(func() { stripAxes, stripAxes32 = s, s32 })
 	stripAxes, stripAxes32 = true, true
 }
