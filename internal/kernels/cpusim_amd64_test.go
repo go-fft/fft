@@ -3,6 +3,7 @@
 package kernels
 
 import (
+	"errors"
 	"strings"
 	"testing"
 )
@@ -11,12 +12,9 @@ import (
 // from are the requested class's: a run of the gate that silently simulated
 // nothing would cover nothing it claims to.
 func TestSimulatedClassIsInForce(t *testing.T) {
-	if SimulatedClass == "" {
-		t.Skip("GOFFT_CPUSIM unset: a plain run of the tagged binary")
-	}
 	want, ok := cpuClasses[SimulatedClass]
 	if !ok {
-		t.Fatalf("GOFFT_CPUSIM=%q is not a class", SimulatedClass)
+		t.Fatalf("GOFFT_CPUSIM=%q is not a class: a -tags gofft_cpusim run must name one", SimulatedClass)
 	}
 	if detectedCPU != want {
 		t.Fatalf("detectedCPU = %+v, want class %s = %+v", detectedCPU, SimulatedClass, want)
@@ -60,6 +58,24 @@ func TestClassForMasksDownAndRefusesToInvent(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("classFor(%s, %+v) = %v, want an error naming %q", c.name, c.host, err, c.want)
 		}
+	}
+}
+
+func TestCanSimulate(t *testing.T) {
+	if err := CanSimulate(ClassGeneric); err != nil {
+		t.Fatalf("generic needs nothing: %v", err)
+	}
+	if err := CanSimulate("pentium"); err == nil || errors.Is(err, ErrHostLacks) {
+		t.Fatalf("unknown class: %v, want an error that is not ErrHostLacks", err)
+	}
+	// The class the process runs as is, by construction, one the host can be
+	// masked down to.
+	if err := CanSimulate(SimulatedClass); err != nil {
+		t.Fatalf("running as %q but CanSimulate says: %v", SimulatedClass, err)
+	}
+	_, lacksF := classFor(ClassZen4, cpuFeatures{AVX2: true})
+	if !errors.Is(lacksF, ErrHostLacks) {
+		t.Fatalf("a missing capability must wrap ErrHostLacks: %v", lacksF)
 	}
 }
 

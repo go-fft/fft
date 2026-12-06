@@ -3,6 +3,7 @@
 package kernels
 
 import (
+	"errors"
 	"fmt"
 	"os"
 )
@@ -66,6 +67,18 @@ func simulateClass(name string, host cpuFeatures) cpuFeatures {
 	return want
 }
 
+// ErrHostLacks is wrapped by the error of a class the host cannot be masked
+// down to, as opposed to a class name that does not exist.
+var ErrHostLacks = errors.New("host lacks a capability the class needs")
+
+// CanSimulate reports whether this host can run as the class: nil, an error
+// wrapping ErrHostLacks, or an unknown-class error. The CI uses it (through
+// internal/cpusimcheck) to skip a class loudly instead of panicking in init.
+func CanSimulate(name string) error {
+	_, err := classFor(name, probedCPU())
+	return err
+}
+
 // classFor is simulate's pure core, tested on any host: the class's features,
 // or an error when the host lacks a capability the class needs or the name is
 // unknown.
@@ -83,7 +96,7 @@ func classFor(name string, host cpuFeatures) (cpuFeatures, error) {
 		{"AVX512DQ", want.AVX512DQ, host.AVX512DQ},
 	} {
 		if c.need && !c.have {
-			return cpuFeatures{}, fmt.Errorf("class %q needs %s, which this host lacks; masking only removes features, it never invents them", name, c.name)
+			return cpuFeatures{}, fmt.Errorf("class %q needs %s, which this host lacks; masking only removes features, it never invents them: %w", name, c.name, ErrHostLacks)
 		}
 	}
 	return want, nil

@@ -105,6 +105,63 @@ jobs:
           GOBIN="$RUNNER_TEMP/bin" go -C "${{ github.workspace }}/tools/covblocks" install github.com/go-fleettools/fleettools/cmd/covblocks
           "$RUNNER_TEMP/bin/covblocks" --max 0 cover.out
 
+  # CPU-class coverage gate. The per-CPU init tables (fmaTable, the split tables,
+  # clFMATable, cascadeMin, ...) are built from the CPU the process detects, so
+  # a Go statement that only runs on class X was "covered" only when the
+  # ubuntu-latest runner happened to draw class X (six incidents, the last one
+  # go-fft/fft#206). Here the suite runs once per class under the gofft_cpusim
+  # build tag, which masks the detected CPU DOWN to that class before any table is
+  # built (internal/kernels/cpusim_amd64.go), and covblocks --max 0 judges each
+  # profile. The shipped binary has none of that code (no tag).
+  #
+  # A class this runner's CPU cannot be masked down to (it needs AVX-512 the
+  # runner lacks, and masking never invents a feature) is skipped with a
+  # ::notice:: naming it, never silently passed. The lane's duration goes to the
+  # job summary.
+  cpusim:
+    name: cpusim (${{ matrix.class }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # "generic" (no AVX2) is a class of the simulator but not of this matrix:
+        # no x86-64 GitHub runner lacks AVX2, 2271 blocks (every asm dispatch arm)
+        # are dead on it by definition, and it breaks TestExactGolden on a CPU
+        # no runner has.
+        class: [zen4, cascadelake, zen3, haswell]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.4'
+      - name: Can this runner simulate ${{ matrix.class }}?
+        id: can
+        shell: bash
+        run: |
+          go build -tags gofft_cpusim -o "$RUNNER_TEMP/cpusimcheck" ./internal/cpusimcheck
+          rc=0
+          "$RUNNER_TEMP/cpusimcheck" "${{ matrix.class }}" || rc=$?
+          case "$rc" in
+            0) echo "emulable=true" >> "$GITHUB_OUTPUT" ;;
+            3) echo "emulable=false" >> "$GITHUB_OUTPUT"
+               echo "- ${{ matrix.class }}: SKIPPED, this runner cannot be masked down to it" >> "$GITHUB_STEP_SUMMARY" ;;
+            *) exit "$rc" ;;
+          esac
+      - name: Test as ${{ matrix.class }} + 100% coverage gate
+        if: steps.can.outputs.emulable == 'true'
+        shell: bash
+        env:
+          GOFFT_CPUSIM: ${{ matrix.class }}
+        run: |
+          start=$(date +%s)
+          COVERPKG=$(go list -tags gofft_cpusim ./... | paste -sd, -)
+          # -count=1: the test cache does not key on GOFFT_CPUSIM, which is read
+          # at package init, so a cached result could answer for another class.
+          go test -count=1 -tags gofft_cpusim -coverpkg="$COVERPKG" -coverprofile=cover.out ./...
+          GOBIN="$RUNNER_TEMP/bin" go -C "${{ github.workspace }}/tools/covblocks" install github.com/go-fleettools/fleettools/cmd/covblocks
+          "$RUNNER_TEMP/bin/covblocks" --max 0 cover.out
+          echo "- ${{ matrix.class }}: gate passed in $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
+
   # Security: known vulnerabilities reachable from this module (govulncheck,
   # pinned; it fails only when vulnerable code is actually called), and a short
   # fuzz run of the public API, whose only allowed panics are the package's own
