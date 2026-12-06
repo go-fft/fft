@@ -959,6 +959,15 @@ var (
 	cfg2048 = bigCfg{"fused2048", "Fused2048On", 32, 64}
 )
 
+// cfgsP are the 512-point prototypes (perf/zen4-fused512): every A x B the
+// looped builder takes, to be measured against the 8·8·8 plan.
+var cfgsP = []bigCfg{
+	{"fused512a", "Fused512aOn", 32, 16},
+	{"fused512b", "Fused512bOn", 16, 32},
+	{"fused512c", "Fused512cOn", 8, 64},
+	{"fused512d", "Fused512dOn", 64, 8},
+}
+
 // ---- the small complex128 kernels: 64 and 128 points, straight-line ----
 //
 // The 256-point kernel's two steps (buildAB) for a smaller A x B, with the
@@ -1463,6 +1472,12 @@ func main() {
 	for _, c := range cfgsC {
 		c := c
 		files[c.name+"_amd64.s"] = assemblyFile(func() { entrySmall(c) })
+		srcs[c.name+"_tw_amd64.go"] = twFileBig(c)
+	}
+	srcs["fusedp_decl_amd64.go"], srcs["fusedp_decl_noamd64.go"] = declFileC(cfgsP), declFileCOther(cfgsP)
+	for _, c := range cfgsP {
+		c := c
+		files[c.name+"_amd64.s"] = assemblyFile(func() { entryBig(c) })
 		srcs[c.name+"_tw_amd64.go"] = twFileBig(c)
 	}
 	for name, src := range srcs {
