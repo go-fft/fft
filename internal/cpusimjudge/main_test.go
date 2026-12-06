@@ -33,6 +33,9 @@ func TestRun(t *testing.T) {
 		noErrw bool
 	}{
 		{name: "usage", args: func(string) []string { return []string{"success"} }, rc: 2, errw: "usage"},
+		{name: "no class", args: func(d string) []string { return []string{"success", d} }, rc: 2, errw: "usage"},
+		{name: "one class", args: func(d string) []string { return []string{"success", d, "zen3"} },
+			dirs: []string{"cpusim-zen3-1-judged"}, rc: 0, out: "zen3: 1 judged", noErrw: true},
 		{name: "lane failed", args: func(d string) []string { return append([]string{"failure", d}, all...) },
 			rc: 1, errw: "coverage FAILURE"},
 		{name: "all judged", args: func(d string) []string { return append([]string{"success", d}, all...) },

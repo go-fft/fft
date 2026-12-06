@@ -38,7 +38,10 @@ func run(args []string, readDir func(string) ([]os.DirEntry, error), stdout, std
 		fmt.Fprintln(stderr, "usage: cpusimjudge <lanes-result> <dir> <class>...")
 		return 2
 	}
-	lanes, dir, classes := args[0], args[1], args[2:]
+	// Padded, so the usage guard above is a check and not the only thing
+	// standing between a short command line and an index panic.
+	padded := append(args[:len(args):len(args)], "", "")
+	lanes, dir, classes := padded[0], padded[1], args[min(2, len(args)):]
 	if lanes != "success" {
 		fmt.Fprintf(stderr, "::error::cpusim coverage FAILURE: the lanes concluded %q; a lane's suite or covblocks --max 0 failed, see its log (this is not a draw problem)\n", lanes)
 		return 1
