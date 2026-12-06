@@ -977,10 +977,16 @@ their own bounds; only the 1-D complex transform and the `PlanN` rows have
 tests that name the route.
 
 On Zen 4 default plans those are `RealPlan` 1,024, DCT-I 513, DCT-II/III/IV
-1,024, MDCT 2,048, the rows of `PlanN` 512x512, 8x512 and 4x4x512, and
-`RealPlan2` 512x512 and 1,024x1,024. Bluestein and Rader plans route nothing
-through it. An independent re-measure during review (same 7950X, 12 ABBA rounds
-of fresh processes, baseline v0.53.1, A/A at most 1.005):
+1,024, MDCT 2,048, the length-512 axes of `PlanN` 512x512, 8x512, 512x8 and
+4x4x512, and `RealPlan2` 512x512 and 1,024x1,024. Bluestein plans reach it as
+well: the convolution runs on a cached plan of the same arithmetic
+(`cachedPlanA(p.m, p.ar)`), of length `bestConvLen(2n-1)`, which is 512 for n
+from 225 to 256; the 20 of those lengths that are Bluestein plans are 226 to
+230, 232, 233, 235 to 239, 244, 246 to 249 and 253 to 255 (the primes 227, 229,
+233 and 239 among them; read from the plans, not timed). A Rader plan cannot:
+it would need n = 513, which is not prime. An independent re-measure during
+review (same 7950X, 12 ABBA rounds of fresh processes, baseline v0.53.1,
+|A/A - 1| at most 0.006):
 
 | transform | over v0.53.1 | over FFTW AVX-512 | over FFTW AVX2 |
 |---|---:|---:|---:|
@@ -996,8 +1002,9 @@ of fresh processes, baseline v0.53.1, A/A at most 1.005):
 | DCT-IV 1,024 | 0.908 | | |
 | MDCT 2,048 | 0.929 | | |
 
-Unchanged within noise: `PlanN` 8x512, 4x4x512 and 512x8, `RealPlan2` 512x512,
-FFT 256 and 1,024, `Plan32` 512.
+Unchanged within noise, over that run and a 16-round one: `PlanN` 8x512,
+4x4x512 and 512x8 (1.005 to 1.011, though its length-512 axis is routed),
+`RealPlan2` 512x512, FFT 256 and 1,024, `Plan32` 512.
 
 Not done here: FFTW's 16-point codelet does its butterflies with real-factor
 fused multiply-adds (the counts above); ours multiplies complex values the
