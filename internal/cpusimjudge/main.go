@@ -12,7 +12,8 @@
 //
 // Exit 0: every class was judged at least once. Exit 1: a lane failed (a
 // coverage or test failure, reported as such), or a class was never judged
-// ("not judged", a different message: re-run for another runner draw). Exit 2:
+// ("not judged", a different message: re-run for another runner draw, except
+// for the classes that need no host feature, which can only be a broken lane). Exit 2:
 // usage or an unreadable dir.
 package main
 
@@ -32,6 +33,10 @@ func main() {
 // avx512 lists the classes only an AVX-512 runner can judge: the message says
 // what to do about those, a re-run for another draw.
 var avx512 = map[string]bool{"zen4": true, "cascadelake": true}
+
+// anyHost lists the classes that need no host capability (any x86-64 runner
+// judges them): an unjudged one is a broken lane, never a bad draw.
+var anyHost = map[string]bool{"generic": true, "generic-intel": true}
 
 func run(args []string, readDir func(string) ([]os.DirEntry, error), stdout, stderr io.Writer) int {
 	if len(args) < 3 {
@@ -79,9 +84,12 @@ func run(args []string, readDir func(string) ([]os.DirEntry, error), stdout, std
 			continue
 		}
 		bad++
-		if avx512[c] {
+		switch {
+		case avx512[c]:
 			fmt.Fprintf(stderr, "::error::CPU class %s not judged: no AVX-512 runner drawn, re-run\n", c)
-		} else {
+		case anyHost[c]:
+			fmt.Fprintf(stderr, "::error::CPU class %s not judged: no lane reported a verdict (it needs no host feature, so this is not a draw problem: look at its lane)\n", c)
+		default:
 			fmt.Fprintf(stderr, "::error::CPU class %s not judged: no lane reported a verdict, re-run\n", c)
 		}
 	}

@@ -34,6 +34,10 @@ func TestSimulatedClassIsInForce(t *testing.T) {
 		if !IntelCascadeLake {
 			t.Fatal("cascadelake class: IntelCascadeLake false")
 		}
+	case ClassGenericIntel:
+		if !IntelCPU || useAVX2 {
+			t.Fatalf("generic-intel class: IntelCPU=%v useAVX2=%v, want true false", IntelCPU, useAVX2)
+		}
 	}
 }
 
@@ -64,6 +68,9 @@ func TestClassForMasksDownAndRefusesToInvent(t *testing.T) {
 func TestCanSimulate(t *testing.T) {
 	if err := CanSimulate(ClassGeneric); err != nil {
 		t.Fatalf("generic needs nothing: %v", err)
+	}
+	if err := CanSimulate(ClassGenericIntel); err != nil {
+		t.Fatalf("generic-intel needs nothing: %v", err)
 	}
 	if err := CanSimulate("pentium"); err == nil || errors.Is(err, ErrHostLacks) {
 		t.Fatalf("unknown class: %v, want an error that is not ErrHostLacks", err)
