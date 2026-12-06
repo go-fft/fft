@@ -33,6 +33,8 @@ type Plan struct {
 	// f256 sends execute to the fused 256-point kernel (set with sk.f256, which
 	// PlanN's rows read).
 	f256 bool
+	// f512 does the same for the fused 512-point kernel (fused512.go).
+	f512 bool
 	// f1024 does the same for the fused 1024-point kernel (fused1024.go).
 	f1024 bool
 	// f2048 does the same for the fused 2048-point kernel (fused2048.go).
@@ -109,6 +111,8 @@ func newPlanA(n int, a arith) *Plan {
 		p.sk = newSKPlanOpt(n, fma)
 		p.sk.f256 = fma && fused256Route(n)
 		p.f256 = p.sk.f256
+		p.sk.f512 = fma && fused512Route(n)
+		p.f512 = p.sk.f512
 		p.sk.f1024 = fma && fused1024Route(n)
 		p.f1024 = p.sk.f1024
 		p.sk.f2048 = fma && fused2048Route(n)
@@ -176,7 +180,7 @@ func (p *Plan) execute(dst, src []complex128, inverse bool) {
 	// that fused256Run inlines into this function and the call to skPlan.transform
 	// (a large function with a large frame) is skipped: that and the call chain
 	// were 9 ns of 137 at 256 points (go-fft/fft#124).
-	if done := p.f64 && fused64Run(dst, src, inverse) || p.f128 && fused128Run(dst, src, inverse) || p.f256 && fused256Run(dst, src, inverse) || p.f1024 && fused1024Run(dst, src, inverse) || p.f2048 && fused2048Run(dst, src, inverse); !done {
+	if done := p.f64 && fused64Run(dst, src, inverse) || p.f128 && fused128Run(dst, src, inverse) || p.f256 && fused256Run(dst, src, inverse) || p.f512 && fused512Run(dst, src, inverse) || p.f1024 && fused1024Run(dst, src, inverse) || p.f2048 && fused2048Run(dst, src, inverse); !done {
 		n := p.n
 		if n <= 1 {
 			copy(dst, src)
