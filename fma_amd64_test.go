@@ -167,20 +167,58 @@ func TestFMARotatingPassFallback(t *testing.T) {
 
 // TestFMACascadeGoPasses: an FMA plan on the blocked schedule with the
 // kernels off (its Go passes over l1 blocks, strided pieces and final runs)
-// is its kernels' bits.
+// is its kernels' bits. Both kernel widths go off: a power of two is a wide
+// plan (wide512) wherever the Zen 3 route does not take it, and with AVX-512
+// its passes over l1 blocks stay on the 512-bit kernels while only the 256-bit
+// ones are off, so cascadePass's Go pass ran on a CPU without AVX-512 and on a
+// Zen 4, and not on an Intel CPU with AVX-512. The plan is built on the
+// machine's route and on the wide one, so that a Zen 4 runs the Intel case too.
+//
+// The plan must fuse too: fmaTable decides it per CPU, and Cascade Lake's fuses
+// no pass at 16,384 points (clFMATable), which sends cascadePass down its other
+// branch whatever the kernels do. The test fuses every pass of its length, and
+// fails when no pass over l1 blocks is fused instead of covering that branch.
 func TestFMACascadeGoPasses(t *testing.T) {
 	isolatePlans(t)
 	fmaKernelsHere(t)
-	defer func(a int, b bool) { cascadeMin, kernels.UseStockhamAVX2 = a, b }(cascadeMin, kernels.UseStockhamAVX2)
+	defer func(c int, a, w bool, mx int, sk, z map[int]bool, f map[int]fmaChoice) {
+		cascadeMin, kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = c, a, w
+		zen3RouteMax, zen3RouteSkip, zen4Split512, fmaTable = mx, sk, z, f
+	}(cascadeMin, kernels.UseStockhamAVX2, kernels.UseStockhamAVX512, zen3RouteMax, zen3RouteSkip, zen4Split512, fmaTable)
+	avx2, avx512 := kernels.UseStockhamAVX2, kernels.UseStockhamAVX512
 	cascadeMin = 1
 	n := 1 << 14
-	p := newSKPlanFactorsOpt(n, skFactorize(n), true)
-	x := fmaSignal(n, 3)
-	a, b := make([]complex128, n), make([]complex128, n)
-	p.transform(a, x, false)
-	kernels.UseStockhamAVX2 = false
-	p.transform(b, x, false)
-	if p.cascT == 0 || !sameAll(a, b) {
-		t.Fatal("an FMA blocked schedule's Go passes differ from its kernels")
+	fmaTable = map[int]fmaChoice{n: {fuse: fmaAll}}
+	for _, route := range []string{"the machine's", "wide"} {
+		if route == "wide" {
+			zen3RouteMax, zen3RouteSkip, zen4Split512 = 0, nil, nil
+		}
+		kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = avx2, avx512
+		p := newSKPlanFactorsOpt(n, skFactorize(n), true)
+		if !cascadeFuses(p) {
+			t.Fatalf("%s route: no pass over l1 blocks fuses its products (cascT %d of %d passes)", route, p.cascT, len(p.stages))
+		}
+		x := fmaSignal(n, 3)
+		a, b := make([]complex128, n), make([]complex128, n)
+		p.transform(a, x, false)
+		kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = false, false
+		p.transform(b, x, false)
+		if p.cascT == 0 || !sameAll(a, b) {
+			t.Fatalf("%s route: an FMA blocked schedule's Go passes differ from its kernels", route)
+		}
 	}
+}
+
+// cascadeFuses says whether a pass the blocked schedule runs over l1 blocks
+// (cascadePass: passes cascT to the one before the last) fuses its products.
+func cascadeFuses(p *skPlan) bool {
+	if p.cascT == 0 {
+		return false
+	}
+	for _, st := range p.stages[p.cascT : len(p.stages)-1] {
+		if st.fma {
+			return true
+		}
+	}
+	return false
 }
