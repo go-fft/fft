@@ -185,7 +185,7 @@ jobs:
           echo "judged" > "$RUNNER_TEMP/verdict/result"
           echo "- ${{ matrix.class }} #${{ matrix.attempt }}: gate passed in $(( $(date +%s) - start )) s" >> "$GITHUB_STEP_SUMMARY"
       - name: Report ${{ matrix.class }} #${{ matrix.attempt }} to the verdict
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cpusim-${{ matrix.class }}-${{ matrix.attempt }}-${{ steps.can.outputs.emulable == 'true' && 'judged' || 'skipped' }}
           path: ${{ runner.temp }}/verdict/result
@@ -208,7 +208,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: '1.27.4'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: needs.cpusim.result == 'success'
         with:
           pattern: cpusim-*
