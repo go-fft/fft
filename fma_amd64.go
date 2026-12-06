@@ -55,6 +55,11 @@ func zen4Zmm512FMATable(t map[int]fmaChoice, on bool) map[int]fmaChoice {
 	t[1440] = fmaChoice{factors: []int{12, 10, 12}, fuse: fmaAll}
 	t[1080] = fmaChoice{factors: []int{15, 6, 12}, fuse: fmaAll}
 	t[1920] = fmaChoice{factors: []int{12, 20, 8}, fuse: fmaAll}
+	// 1296 = 6·6·3·12: comp2Factors' 3·3·3·4·12 has no pass a 512-bit kernel
+	// serves. Two 512-bit radix-6 passes replace the first three 256-bit
+	// radix-3 passes; the radix-3 pass that is left and the last radix-12
+	// pass stay 256 bits wide. The measurements are in docs/perf-history.md.
+	t[1296] = fmaChoice{factors: []int{6, 6, 3, 12}, fuse: fmaAll}
 	return t
 }
 

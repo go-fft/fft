@@ -78,8 +78,9 @@ func TestRadix6KernelMatchesGo(t *testing.T) {
 }
 
 // TestRadix6PlanAccuracy: with the Zen 4 route forced on, on any CPU, the FMA
-// plan of 1080 is 15·6·12 with a fused radix-6 pass, and it and the RFFT of
-// 2160 points (complex half 1080) stay within the c2c and r2c accuracy bounds
+// plan of 1080 is 15·6·12 and that of 1296 is 6·6·3·12, each with fused
+// radix-6 passes, and they and the RFFTs of 2160 and 2592 points (complex
+// halves 1080 and 1296) stay within the c2c and r2c accuracy bounds
 // of the double-double oracle. Off a Zen 4 the radix-6 pass is the
 // Go one (bfly6FMA); on one it is the 512-bit kernel.
 func TestRadix6PlanAccuracy(t *testing.T) {
@@ -90,19 +91,32 @@ func TestRadix6PlanAccuracy(t *testing.T) {
 	forgetAllPlans()
 	defer forgetAllPlans()
 
-	const n = 1080
+	for _, c := range []struct {
+		n     int
+		shape string
+	}{
+		{1080, "[[15 72] [6 12] [12 1]]"},
+		{1296, "[[6 216] [6 36] [3 12] [12 1]]"},
+	} {
+		radix6PlanAccuracy(t, c.n, c.shape)
+	}
+}
+
+// radix6PlanAccuracy checks the FMA plan of n complex points (stages wantShape,
+// radix 6 fused) and the RFFT of 2n points against the double-double oracle.
+func radix6PlanAccuracy(t *testing.T, n int, wantShape string) {
 	p := NewPlanWith(n, Options{FMA: true})
 	if p.sk == nil {
-		t.Fatal("1080 has no Stockham plan")
+		t.Fatalf("%d has no Stockham plan", n)
 	}
 	var shape [][2]int
-	fused := false
+	fused := true
 	for _, st := range p.sk.stages {
 		shape = append(shape, [2]int{st.r, st.ido})
-		fused = fused || st.r == 6 && st.fma
+		fused = fused && (st.r != 6 || st.fma)
 	}
-	if fmt.Sprint(shape) != "[[15 72] [6 12] [12 1]]" || !fused {
-		t.Fatalf("FMA plan of 1080: stages %v (radix 6 fused: %v), want 15·6·12 fused", shape, fused)
+	if fmt.Sprint(shape) != wantShape || !fused {
+		t.Fatalf("FMA plan of %d: stages %v (radix 6 fused: %v), want %s fused", n, shape, fused, wantShape)
 	}
 	for _, inverse := range []bool{false, true} {
 		for _, seed := range []uint64{1, 2} {
@@ -123,9 +137,9 @@ func TestRadix6PlanAccuracy(t *testing.T) {
 		}
 	}
 
-	// The RFFT of 2160 points runs the same complex plan: its spectrum is the
+	// The RFFT of 2n points runs the same complex plan: its spectrum is the
 	// first half of the complex transform of the real signal.
-	const m = 2 * n
+	m := 2 * n
 	xr, xc := make([]float64, m), make([]complex128, m)
 	for i, v := range accComplexF64(m, 3) {
 		xr[i], xc[i] = real(v), complex(real(v), 0)

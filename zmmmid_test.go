@@ -11,7 +11,7 @@ import (
 // against the double-double oracle, both directions.
 func TestZMMMidAccuracy(t *testing.T) {
 	forceFMA(t)
-	for _, n := range []int{144, 288, 720, 1080, 1440, 1920, 2160, 4320} {
+	for _, n := range []int{144, 288, 720, 1080, 1296, 1440, 1920, 2160, 4320} {
 		p := NewPlanWith(n, Options{FMA: true})
 		for _, inverse := range []bool{false, true} {
 			for _, seed := range []uint64{1, 2} {
@@ -39,7 +39,7 @@ func TestZMMMidAccuracy(t *testing.T) {
 // BenchmarkZMMMidPlan is the whole default plan of the lengths with a
 // radix-10 or radix-12 middle pass, and of two without (1000, 1440).
 func BenchmarkZMMMidPlan(b *testing.B) {
-	for _, n := range []int{1000, 1080, 1440, 1920, 2160} {
+	for _, n := range []int{1000, 1080, 1296, 1440, 1920, 2160} {
 		b.Run(fmt.Sprintf("n=%d", n), func(b *testing.B) {
 			p := NewPlan(n)
 			in := accComplexF64(n, 1)

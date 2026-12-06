@@ -41,6 +41,7 @@ func TestZMMMidRealPlans(t *testing.T) {
 		2160: {{15, 144, 1}, {12, 12, 15}},
 		1000: nil,
 		1440: {{12, 120, 1}, {10, 12, 12}},
+		1296: {{6, 216, 1}, {6, 36, 6}},
 	} {
 		p := NewPlanWith(n, Options{FMA: true})
 		x := accComplexF64(n, 1)
@@ -61,7 +62,7 @@ func TestZMMMidRealPlans(t *testing.T) {
 
 // TestZMMMidPlans pins which lengths have a pass the Zen 4's 512-bit radix-10,
 // -12, -15 and -20 kernels take: 1080 (radix 15 then 6), 1920 (radix 12 then 20), 2160
-// (radix 15 then 12), 1440 (radix 12 then 10, zen4Zmm512FMATable), and none of 1000, whose plan is r5/r8. The plans
+// (radix 15 then 12), 1440 (radix 12 then 10, zen4Zmm512FMATable), 1296 (radix 6 twice, same table), and none of 1000, whose plan is r5/r8. The plans
 // depend on the CPU's routing tables, so it asserts on a Zen 4 only; the
 // kernel choice itself is tested in internal/kernels on any machine.
 func TestZMMMidPlans(t *testing.T) {
@@ -75,6 +76,7 @@ func TestZMMMidPlans(t *testing.T) {
 		2160: {{15, 144}, {12, 12}},
 		1000: nil,
 		1440: {{12, 120}, {10, 12}},
+		1296: {{6, 216}, {6, 36}},
 	} {
 		got := zmmMidPasses(n)
 		if fmt.Sprint(got) != fmt.Sprint(want) {
