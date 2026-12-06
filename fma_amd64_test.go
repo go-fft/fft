@@ -167,20 +167,35 @@ func TestFMARotatingPassFallback(t *testing.T) {
 
 // TestFMACascadeGoPasses: an FMA plan on the blocked schedule with the
 // kernels off (its Go passes over l1 blocks, strided pieces and final runs)
-// is its kernels' bits.
+// is its kernels' bits. Both kernel widths go off: a power of two is a wide
+// plan (wide512) wherever the Zen 3 route does not take it, and with AVX-512
+// its passes over l1 blocks stay on the 512-bit kernels while only the 256-bit
+// ones are off, so cascadePass's Go pass ran on a CPU without AVX-512 and on a
+// Zen 4, and not on an Intel CPU with AVX-512. The plan is built on the
+// machine's route and on the wide one, so that a Zen 4 runs the Intel case too.
 func TestFMACascadeGoPasses(t *testing.T) {
 	isolatePlans(t)
 	fmaKernelsHere(t)
-	defer func(a int, b bool) { cascadeMin, kernels.UseStockhamAVX2 = a, b }(cascadeMin, kernels.UseStockhamAVX2)
+	defer func(c int, a, w bool, mx int, sk, z map[int]bool) {
+		cascadeMin, kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = c, a, w
+		zen3RouteMax, zen3RouteSkip, zen4Split512 = mx, sk, z
+	}(cascadeMin, kernels.UseStockhamAVX2, kernels.UseStockhamAVX512, zen3RouteMax, zen3RouteSkip, zen4Split512)
+	avx2, avx512 := kernels.UseStockhamAVX2, kernels.UseStockhamAVX512
 	cascadeMin = 1
 	n := 1 << 14
-	p := newSKPlanFactorsOpt(n, skFactorize(n), true)
-	x := fmaSignal(n, 3)
-	a, b := make([]complex128, n), make([]complex128, n)
-	p.transform(a, x, false)
-	kernels.UseStockhamAVX2 = false
-	p.transform(b, x, false)
-	if p.cascT == 0 || !sameAll(a, b) {
-		t.Fatal("an FMA blocked schedule's Go passes differ from its kernels")
+	for _, route := range []string{"the machine's", "wide"} {
+		if route == "wide" {
+			zen3RouteMax, zen3RouteSkip, zen4Split512 = 0, nil, nil
+		}
+		kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = avx2, avx512
+		p := newSKPlanFactorsOpt(n, skFactorize(n), true)
+		x := fmaSignal(n, 3)
+		a, b := make([]complex128, n), make([]complex128, n)
+		p.transform(a, x, false)
+		kernels.UseStockhamAVX2, kernels.UseStockhamAVX512 = false, false
+		p.transform(b, x, false)
+		if p.cascT == 0 || !sameAll(a, b) {
+			t.Fatalf("%s route: an FMA blocked schedule's Go passes differ from its kernels", route)
+		}
 	}
 }
