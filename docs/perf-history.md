@@ -1035,12 +1035,14 @@ The gate: fresh processes, 12 ABBA rounds (24 runs each), two pinned cores,
 | transform | base | now | base / now | A/A | now / FFTW AVX-512 | now / FFTW AVX2 |
 |---|---:|---:|---:|---:|---:|---:|
 | FFT 1,296 | 1,512.3 / 1,516.8 | 1,379.9 / 1,394.9 | 1.096 / 1.087 | 1.002 / 1.001 | 1.008 / 1.029 | 0.817 / 0.840 |
-| IFFT 1,296 | 1,628.2 / 1,641.0 | 1,516.7 / 1,522.3 | 1.074 / 1.078 | 0.999 / 0.999 | | |
+| IFFT 1,296 | 1,628.2 / 1,641.0 | 1,516.7 / 1,522.3 | 1.074 / 1.078 | 0.999 / 0.999 | 1.126 / 1.101 | 0.902 / 0.904 |
 | RFFT 2,592 | 1,890.5 / 1,908.1 | 1,788.2 / 1,789.9 | 1.057 / 1.066 | 0.996 / 1.000 | 1.012 / 1.000 | 0.828 / 0.840 |
 | FFT 1,440 (control) | 1,413.2 / 1,413.0 | 1,409.7 / 1,412.8 | 1.003 / 1.000 | 0.997 / 0.995 | | |
 
 Before the change the same runs put FFT 1,296 at 1.105 / 1.118 times FFTW's
-AVX-512 build and RFFT 2,592 at 1.070 / 1.066. The default bits of 1,296 (and
+AVX-512 build, IFFT 1,296 at 1.209 / 1.186 and RFFT 2,592 at 1.070 / 1.066.
+The inverse stays an open gap: 1,516.7 ns against FFTW's 1,346.9 ns on core 5
+(1.126), 1,522.3 against 1,383.1 on core 7 (1.101). The default bits of 1,296 (and
 of the transforms whose inner plan it is, an RFFT of 2,592 points for one)
 change on Zen 4, within the stated c2c bound: error ratio at most 0.158 for a
 bound of 1.5 against the double-double oracle (`TestZMMMidAccuracy`). `Exact`

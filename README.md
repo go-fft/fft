@@ -527,7 +527,8 @@ radix-6 pass, 1.10 times faster than v0.51.0 and 0.94 of FFTW's AVX-512 time, so
 the four lengths 1,080, 1,440, 1,920 and 2,160 are at parity or ahead; the default
 plan of 1,296 points is now 6·6·3·12 with two 512-bit radix-6 passes, 1.09 times
 faster (inverse 1.08, RFFT 2,592 1.06), from 1.11 to 1.02 times FFTW's AVX-512
-time and 0.83 of its AVX2 time; see
+time and 0.83 of its AVX2 time, the inverse still at 1.10 to 1.13 times FFTW's
+AVX-512 time; see
 docs/perf-history.md); the real-FFT untangle has an AVX2
 kernel too. They keep the
 Go code's arithmetic order (separately rounded multiplies and adds, no FMA), so
