@@ -21,9 +21,9 @@ func cpuLine(key string) string {
 	return "absent"
 }
 
-// BenchmarkIFFTScale separates the inverse's own passes from its 1/n scaling
+// BenchmarkIFFTFold separates the inverse's own passes from its 1/n scaling
 // pass: FFT, IFFT (execute + scale) and the unscaled inverse (execute alone).
-func BenchmarkIFFTScale(b *testing.B) {
+func BenchmarkIFFTFold(b *testing.B) {
 	b.Logf("cpu: %s", cpuLine("model name"))
 	fl := cpuLine("flags")
 	b.Logf("avx512f=%v", strings.Contains(fl, " avx512f"))

@@ -1053,3 +1053,38 @@ Not done here: a 512-bit radix-18 pass (18·6·12, and 18·12·12 for 2,592) wou
 replace a radix-6 and a radix-3 pass by one; it is estimated, not measured. A
 512-bit radix-9 pass was measured for 1,080 points earlier and did not meet the
 pass gate (0.84 to 0.865 of the 256-bit one).
+
+## Where the IFFT 1,296 "gap" comes from: the 1/n pass, not the kernels
+
+`Plan.IFFT` runs the inverse passes (`execute(dst, src, true)`, plan.go:162)
+and then a separate `scaleComplexA(dst[:n], 1/n)` pass (plan.go:163, a
+`floats.Scale` over 2n float64). `Plan.FFT` has no such pass, and the FFTW
+timer (`benchmarks/cbench/fftw_bench.c`) planned only `FFTW_FORWARD`, whose
+number was the one set against our scaled IFFT. FFTW's backward transform is
+unnormalised (manual, "What FFTW Really Computes"), so that was unlike with
+unlike. The timer now also plans `FFTW_BACKWARD` (`cbackward` in its JSON):
+`fftw_ns` is the unnormalised transform, `fftw_scaled_ns` adds a 1/n loop over
+the n results; `BenchmarkIFFTFold` times our FFT, IFFT and the unscaled inverse
+(`execute` alone) in one run.
+
+Measured on offload-ccdps-7 (AMD EPYC 7702, Zen 2, no AVX-512, so the 256-bit
+route; `offload bench --max-load 8 --go 1.27.5`, load 0.00, one exclusive
+core, 10 runs of 1 s, 0 allocations in all three):
+
+| 1,296 points | ns/op, median of 10 |
+|---|---|
+| FFT | 3,086 |
+| IFFT (passes + 1/n) | 3,306 |
+| inverse, unscaled (passes only) | 3,053 |
+
+The unscaled inverse is 0.989 of the forward transform: the passes are
+symmetric (the conjugated twiddle table costs nothing), and the whole 7 % gap
+is the standalone scaling pass (about 250 ns for 20 KB at one 256-bit store
+per cycle on this part; the ~137 ns on Zen 4 of #206 is the same pass at 512
+bits). Compare unscaled with unscaled, or FFTW backward plus its scaling loop
+with our IFFT.
+
+Not done: folding 1/n into the inverse. The twiddle tables cannot carry it (a
+radix pass's leg 0 and a last pass with ido = 1 take no twiddle), so it needs a
+scale operand in the last pass's store in every kernel family (interleaved,
+split, fused, zmm), which changes the golden digests of every default inverse.
