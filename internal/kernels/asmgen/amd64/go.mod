@@ -5,4 +5,4 @@ module github.com/go-fft/fft/internal/kernels/asmgen/amd64
 
 go 1.27.3
 
-require github.com/go-asmgen/asmgen v0.32.1-0.20261212223837-2a12acbef491
+require github.com/go-asmgen/asmgen v0.33.0
