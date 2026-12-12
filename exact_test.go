@@ -9,7 +9,8 @@ import (
 
 // fusedSCase32 reports whether the exactCases case name is a float32 transform of a
 // length whose complex64 transform (or, for the real ones, whose half plan) has a
-// fused kernel that is on.
+// fused kernel that is on, or takes the in-place power-of-two transform
+// (it32Route: 386 and 32-bit ARM).
 func fusedSCase32(name string) bool {
 	if !strings.Contains(name, "32") {
 		return false
@@ -19,7 +20,7 @@ func fusedSCase32(name string) bool {
 		return false
 	}
 	n, err := strconv.Atoi(name[i+2:])
-	return err == nil && (fusedSEnabled[n] || fusedSEnabled[n/2])
+	return err == nil && (fusedSEnabled[n] || fusedSEnabled[n/2] || it32Route(n) || n%2 == 0 && it32Route(n/2))
 }
 
 // floatsBluesteinCase reports whether the exactCases case name is a padded
@@ -79,10 +80,10 @@ func TestExactIsTheDefaultWhereItDoesNotFuse(t *testing.T) {
 	}
 	for _, c := range exactCases() {
 		if fusedSCase32(c.name) {
-			// A float32 transform of a length that has a fused complex64 kernel runs
-			// it by default, whatever the arithmetic of the float64 plans: the kernel
-			// is not the passes' bits, and Exact is (TestFusedSExactAndInternalPlans
-			// KeepTheirBits).
+			// A float32 transform of a length that has a fused complex64 kernel (or
+			// the in-place power-of-two transform) runs it by default, whatever the
+			// arithmetic of the float64 plans: neither is the passes' bits, and Exact
+			// is (TestFusedSExactAndInternalPlansKeepTheirBits).
 			continue
 		}
 		if floatsBluesteinCase(c.name) {

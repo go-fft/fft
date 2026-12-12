@@ -11,7 +11,9 @@ import (
 // given complex64 input (and numpy.fft since NumPy 2.0). Every
 // length is accepted and routed as Plan routes it: smooth lengths (prime
 // factors <= 13) to the Stockham passes, a prime whose N-1 is 7-smooth to
-// Rader's algorithm, anything else to Bluestein's chirp-z.
+// Rader's algorithm, anything else to Bluestein's chirp-z. On 386 and 32-bit
+// ARM a power of two up to 65536 takes an in-place iterative transform
+// instead (iterative32.go).
 //
 // Precision. The arithmetic is float32 throughout, as in FFTW's fftwf_ and
 // pocketfft's float instantiation, but every precomputed table — twiddles,
@@ -42,6 +44,7 @@ import (
 type Plan32 struct {
 	n         int
 	fs        int              // the fused complex64 kernel's length (256, 4096), or 0 (fuseds.go)
+	it        *itPlan32        // power of two, in place (iterative32.go), or nil
 	sk        *skPlan32        // smooth length
 	rader     *raderPlan32     // prime with 7-smooth n-1
 	bluestein *bluesteinPlan32 // any other length
@@ -53,7 +56,9 @@ type Plan32 struct {
 func NewPlan32(n int) *Plan32 { return newPlan32(n, true) }
 
 // newPlan32 is NewPlan32; fused says whether the plan may run the fused
-// complex64 kernels (fuseds.go). The fused plans are the public ones (NewPlan32,
+// complex64 kernels (fuseds.go) or, on 386 and 32-bit ARM, the in-place
+// power-of-two transform up to 65536 points (iterative32.go; a fused kernel
+// that is on wins). The fused plans are the public ones (NewPlan32,
 // FFT32, IFFT32, RFFT32, IRFFT32 and the ...With forms without Options.Exact);
 // everything else, the plans under the N-D, 2-D real, DCT, DST and MDCT
 // transforms and the Exact calls, keeps the passes, so that their bits do not
@@ -64,6 +69,10 @@ func newPlan32(n int, fused bool) *Plan32 {
 		return p
 	}
 	checkAlloc("NewPlan32", n, 16) // twiddleTable(n) is complex128
+	if fused && it32Route(n) && fusedSRoute(n) == 0 {
+		p.it = newITPlan32(n)
+		return p
+	}
 	if factorsAreSmall(n) {
 		p.sk = newSKPlan32(n)
 		if fused {
@@ -159,6 +168,8 @@ func (p *Plan32) execute(dst, src []complex64, inverse bool) {
 	switch {
 	case p.n <= 1:
 		copy(dst[:p.n], src[:p.n])
+	case p.it != nil:
+		p.it.transform(dst, src, inverse)
 	case p.sk != nil:
 		p.sk.transform(dst, src, inverse)
 	case p.rader != nil:

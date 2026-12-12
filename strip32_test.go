@@ -231,7 +231,7 @@ func TestStrips32Fit(t *testing.T) {
 		n    int
 		want bool
 	}{{64, true}, {40, true}, {5, false}, {14, false}, {1009, false}, {10007, false}} {
-		if got := f32rStripsFit(NewPlan32(c.n)); got != c.want {
+		if got := f32rStripsFit(cachedPlan32(c.n)); got != c.want { // an N-D axis plan, as plann32.go builds it
 			t.Errorf("n=%d: fit %v, want %v", c.n, got, c.want)
 		}
 	}

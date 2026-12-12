@@ -499,6 +499,13 @@ docs/perf-history.md.
 - **Powers of two on loong64, s390x and amd64 without AVX2, and above 65536 on
   riscv64,** take an iterative, cache-blocked **radix-4 kernel** instead (SSE2
   butterflies on amd64).
+- **Complex64 powers of two up to 65536 on 386 and 32-bit ARM,** where no
+  float32 kernel runs, take an in-place iterative transform in the public
+  plans (`iterative32.go`): radix-4 passes in place, the first of them reading
+  its points straight from the input in bit-reversed order, so the
+  permutation costs no pass. It is not the passes' bits; `Options.Exact` and
+  the plans under the N-D, 2-D real, DCT, DST and MDCT transforms keep the
+  passes. Above 65536 the passes were as fast or faster, and they run there.
 - **Real transforms** run a half-length complex transform and one untangle pass.
 - **N-D transforms** run the 1-D transform along each axis, spread across cores
   above a work threshold. On amd64 with AVX2, an axis other than the last runs
