@@ -7,3 +7,7 @@ package fft
 // AVX2, riscv64, loong64, ppc64le and s390x the passes run as Go code; the
 // in-place transform was not measured on those CPUs.
 func it32Default() bool { return false }
+
+// it32DefaultOpts is the plain pass: what the tests get when they turn the
+// route on here.
+var it32DefaultOpts = it32Opts{}

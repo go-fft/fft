@@ -6,6 +6,10 @@ import (
 	"testing"
 )
 
+// it32TestOpts are the plain and the phased radix-4 pass (each
+// architecture's default is one of them).
+var it32TestOpts = []it32Opts{{}, {phased: true}}
+
 // it32MaxExp is the largest exponent the tests run: 2^16, 2^12 under -race or
 // -short.
 func it32MaxExp() int {
@@ -47,7 +51,7 @@ func relErr64(got []complex64, want []complex128) float64 {
 	return math.Sqrt(num / den)
 }
 
-// TestIT32MatchesDFT: every power of two from 2 to 2^16,
+// TestIT32MatchesDFT: both pass forms, every power of two from 2 to 2^16,
 // forward and inverse, out of place and in place, within the c2c bound of the
 // double-double oracle and, up to 1024 points, of a direct O(n²) DFT; and
 // within the same bound of the Stockham passes the route replaces.
@@ -64,25 +68,27 @@ func TestIT32MatchesDFT(t *testing.T) {
 			}
 			passes := make([]complex64, n)
 			newSKPlan32(n).transform(passes, x, inv)
-			p := newITPlan32(n)
-			for _, alias := range []bool{false, true} {
-				got := make([]complex64, n)
-				src := x
-				if alias {
-					copy(got, x)
-					src = got
-				}
-				p.transform(got, src, inv)
-				if er := errC(got, want); er > bound {
-					t.Errorf("n=%d inverse=%v alias=%v: %.3g above the bound %.3g", n, inv, alias, er, bound)
-				}
-				if direct != nil {
-					if er := relErr64(got, direct); er > bound {
-						t.Errorf("n=%d inverse=%v alias=%v: %.3g from the direct DFT", n, inv, alias, er)
+			for _, o := range it32TestOpts {
+				p := newITPlan32Opts(n, o)
+				for _, alias := range []bool{false, true} {
+					got := make([]complex64, n)
+					src := x
+					if alias {
+						copy(got, x)
+						src = got
 					}
-				}
-				if er := relErr64(got, toC128(passes)); er > bound {
-					t.Errorf("n=%d inverse=%v alias=%v: %.3g from the passes", n, inv, alias, er)
+					p.transform(got, src, inv)
+					if er := errC(got, want); er > bound {
+						t.Errorf("n=%d %+v inverse=%v alias=%v: %.3g above the bound %.3g", n, o, inv, alias, er, bound)
+					}
+					if direct != nil {
+						if er := relErr64(got, direct); er > bound {
+							t.Errorf("n=%d %+v inverse=%v alias=%v: %.3g from the direct DFT", n, o, inv, alias, er)
+						}
+					}
+					if er := relErr64(got, toC128(passes)); er > bound {
+						t.Errorf("n=%d %+v inverse=%v alias=%v: %.3g from the passes", n, o, inv, alias, er)
+					}
 				}
 			}
 		}
@@ -97,25 +103,46 @@ func toC128(x []complex64) []complex128 {
 	return out
 }
 
+// TestIT32PhasedIsPlain: the phased radix-4 pass reorders the work, not the
+// arithmetic: it gives the plain pass's bits, both ways.
+func TestIT32PhasedIsPlain(t *testing.T) {
+	for e := 1; e <= it32MaxExp(); e++ {
+		n := 1 << e
+		x := toC64Slice(accComplexF64(n, uint64(e)))
+		for _, inv := range []bool{false, true} {
+			a, b := make([]complex64, n), make([]complex64, n)
+			newITPlan32Opts(n, it32Opts{}).transform(a, x, inv)
+			newITPlan32Opts(n, it32Opts{phased: true}).transform(b, x, inv)
+			for i := range a {
+				if a[i] != b[i] {
+					t.Fatalf("n=%d inverse=%v: the phased pass differs at %d", n, inv, i)
+				}
+			}
+		}
+	}
+}
+
 // TestIT32Impulses: a unit impulse at every position of 64 points gives the
 // exact roots of unity within a few ulps, both ways.
 func TestIT32Impulses(t *testing.T) {
 	const n = 64
-	p := newITPlan32(n)
-	for j := 0; j < n; j++ {
-		x := make([]complex64, n)
-		x[j] = 1
-		for _, inv := range []bool{false, true} {
-			got := make([]complex64, n)
-			p.transform(got, x, inv)
-			s := -1.0
-			if inv {
-				s = 1
-			}
-			for k, g := range got {
-				sn, cs := math.Sincos(s * 2 * math.Pi * float64(j*k%n) / n)
-				if d := math.Hypot(float64(real(g))-cs, float64(imag(g))-sn); d > 8*eps32 {
-					t.Fatalf("impulse %d inverse=%v: bin %d off by %.3g", j, inv, k, d)
+	for _, o := range it32TestOpts {
+		p := newITPlan32Opts(n, o)
+		for j := 0; j < n; j++ {
+			x := make([]complex64, n)
+			x[j] = 1
+			for _, inv := range []bool{false, true} {
+				got := make([]complex64, n)
+				p.transform(got, x, inv)
+				s := -1.0
+				if inv {
+					s = 1
+				}
+				for k, g := range got {
+					sn, cs := math.Sincos(s * 2 * math.Pi * float64(j*k%n) / n)
+					if d := math.Hypot(float64(real(g))-cs, float64(imag(g))-sn); d > 8*eps32 {
+						t.Fatalf("%+v impulse %d inverse=%v: bin %d off by %.3g", o, j, inv, k, d)
+					}
 				}
 			}
 		}

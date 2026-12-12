@@ -38,11 +38,18 @@ type it32Pass struct {
 	fwd, inv []it32Tw // q entries each
 }
 
+// it32Opts are the per-architecture choices (it32DefaultOpts, in the route
+// files).
+type it32Opts struct {
+	phased bool // the phased radix-4 pass (it32Radix4FwdPh) instead of the plain one
+}
+
 // itPlan32 is the in-place power-of-two plan of n >= 2 points.
 type itPlan32 struct {
 	n, lead int
 	rev     []int32 // rev[i] = the bit reversal of i over log2(n/lead) bits
 	passes  []it32Pass
+	phased  bool
 	scratch sync.Pool
 }
 
@@ -62,9 +69,12 @@ func it32Route(n int) bool {
 	return it32Enabled && n >= 2 && n <= it32MaxN && n&(n-1) == 0
 }
 
-// newITPlan32 builds the plan for n, a power of two >= 2 (the route stops at
-// it32MaxN; the plan itself has no bound).
-func newITPlan32(n int) *itPlan32 {
+// newITPlan32 builds the plan for n, a power of two >= 2, with the
+// architecture's choices (the route stops at it32MaxN; the plan itself has no
+// bound).
+func newITPlan32(n int) *itPlan32 { return newITPlan32Opts(n, it32DefaultOpts) }
+
+func newITPlan32Opts(n int, o it32Opts) *itPlan32 {
 	e := 0
 	for 1<<e < n {
 		e++
@@ -73,7 +83,7 @@ func newITPlan32(n int) *itPlan32 {
 	if e%2 == 1 {
 		lead = min(8, n)
 	}
-	p := &itPlan32{n: n, lead: lead}
+	p := &itPlan32{n: n, lead: lead, phased: o.phased}
 	m, bits := n/lead, e
 	for l := lead; l > 1; l >>= 1 {
 		bits--
@@ -116,9 +126,14 @@ func (p *itPlan32) transform(dst, src []complex64, inverse bool) {
 	}
 	p.first(dst, src, p.rev, inverse)
 	for _, st := range p.passes {
-		if inverse {
+		switch {
+		case inverse && p.phased:
+			it32Radix4InvPh(dst, st.q, st.inv)
+		case inverse:
 			it32Radix4Inv(dst, st.q, st.inv)
-		} else {
+		case p.phased:
+			it32Radix4FwdPh(dst, st.q, st.fwd)
+		default:
 			it32Radix4Fwd(dst, st.q, st.fwd)
 		}
 	}
@@ -258,6 +273,68 @@ func it32Radix4Inv(x []complex64, q int, tw []it32Tw) {
 			x0[k] = t0 + t2
 			x2[k] = t0 - t2
 			x1[k] = complex(real(t1)-imag(t3), imag(t1)+real(t3)) // t1 + i·t3
+			x3[k] = complex(real(t1)+imag(t3), imag(t1)-real(t3))
+		}
+	}
+}
+
+// it32Radix4FwdPh is it32Radix4Fwd phased: c', d' first, their sum and
+// difference parked in x2 and x3, then a, b' and the outputs. The stores order
+// the loads, so gc keeps fewer floats live at once: on 386 the inner loop's
+// spills and reloads drop from 36 to 17 per iteration (four points). The
+// results are the same bits (TestIT32PhasedIsPlain).
+func it32Radix4FwdPh(x []complex64, q int, tw []it32Tw) {
+	tw = tw[:q]
+	for j := 0; j+4*q <= len(x); j += 4 * q {
+		x0 := x[j : j+q]
+		x1 := x[j+q : j+2*q]
+		x2 := x[j+2*q : j+3*q]
+		x3 := x[j+3*q : j+4*q]
+		x1, x2, x3 = x1[:len(x0)], x2[:len(x0)], x3[:len(x0)]
+		t := tw[:len(x0)]
+		for k := range x0 {
+			w := &t[k]
+			c := f32Mul(x2[k], w[1])
+			d := f32Mul(x3[k], w[2])
+			x2[k] = c + d
+			x3[k] = c - d
+			a := x0[k]
+			b := f32Mul(x1[k], w[0])
+			t0, t1 := a+b, a-b
+			t2 := x2[k]
+			x0[k] = t0 + t2
+			x2[k] = t0 - t2
+			t3 := x3[k]
+			x1[k] = complex(real(t1)+imag(t3), imag(t1)-real(t3))
+			x3[k] = complex(real(t1)-imag(t3), imag(t1)+real(t3))
+		}
+	}
+}
+
+// it32Radix4InvPh is it32Radix4FwdPh for the inverse.
+func it32Radix4InvPh(x []complex64, q int, tw []it32Tw) {
+	tw = tw[:q]
+	for j := 0; j+4*q <= len(x); j += 4 * q {
+		x0 := x[j : j+q]
+		x1 := x[j+q : j+2*q]
+		x2 := x[j+2*q : j+3*q]
+		x3 := x[j+3*q : j+4*q]
+		x1, x2, x3 = x1[:len(x0)], x2[:len(x0)], x3[:len(x0)]
+		t := tw[:len(x0)]
+		for k := range x0 {
+			w := &t[k]
+			c := f32Mul(x2[k], w[1])
+			d := f32Mul(x3[k], w[2])
+			x2[k] = c + d
+			x3[k] = c - d
+			a := x0[k]
+			b := f32Mul(x1[k], w[0])
+			t0, t1 := a+b, a-b
+			t2 := x2[k]
+			x0[k] = t0 + t2
+			x2[k] = t0 - t2
+			t3 := x3[k]
+			x1[k] = complex(real(t1)-imag(t3), imag(t1)+real(t3))
 			x3[k] = complex(real(t1)+imag(t3), imag(t1)-real(t3))
 		}
 	}

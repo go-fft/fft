@@ -10,3 +10,7 @@ package fft
 // time than the Go Stockham passes at every power of two from 256 to 65,536
 // points.
 func it32Default() bool { return true }
+
+// it32DefaultOpts: the plain radix-4 pass. With 16 FP registers it does not
+// spill, and the phased pass gained nothing on the Raspberry Pi 4.
+var it32DefaultOpts = it32Opts{}
