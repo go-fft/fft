@@ -618,6 +618,9 @@ func skPass12AVX2(cc, ch, tw *complex128, k *float64, ido, l1 int)
 func skLast12AVX2(cc, ch *complex128, k *float64, l1 int)
 
 //go:noescape
+func skLast12AVX2Scaled(cc, ch *complex128, k *float64, l1 int, s float64)
+
+//go:noescape
 func skPass16AVX2(cc, ch, tw *complex128, k *float64, ido, l1 int)
 
 //go:noescape

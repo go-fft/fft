@@ -63,6 +63,9 @@ func main() {
 	// Radix 12 (Round 24), for composites, which never run the AVX-512 kernels.
 	k.Pass(fb, "skPass12AVX2", 12)
 	k.Last(fb, "skLast12AVX2", 12)
+	// The same final pass with a scalar folded into its stores: the inverse
+	// transform's 1/n, which was a separate pass over the output (lastscaled_amd64.go).
+	k.LastScaled(fb, "skLast12AVX2Scaled", 12)
 	// The final pass of the blocked schedule for large powers of two
 	// (cascadeBlocked in the fft package): the radices that end a power of two.
 	for _, r := range []int{2, 4, 8} {
