@@ -79,6 +79,40 @@ func TestIFFTFoldRoute(t *testing.T) {
 	}
 }
 
+// TestIFFTFoldRefusals: every condition that keeps a plan off the fold, one at a
+// time, on a plan that would otherwise take it (ifftFolded is asked directly, so
+// no transform runs with a mismatched flag).
+func TestIFFTFoldRefusals(t *testing.T) {
+	if !kernels.StockhamLastScaledOK(12) {
+		t.Skip("no scaled final-pass kernel on this machine")
+	}
+	src := foldInput(1296, 2)
+	dst := make([]complex128, 1296)
+	for name, mut := range map[string]func(p *Plan){
+		"f64":    func(p *Plan) { p.f64 = true },
+		"f128":   func(p *Plan) { p.f128 = true },
+		"f256":   func(p *Plan) { p.f256 = true },
+		"f512":   func(p *Plan) { p.f512 = true },
+		"f1024":  func(p *Plan) { p.f1024 = true },
+		"f2048":  func(p *Plan) { p.f2048 = true },
+		"cascT":  func(p *Plan) { p.sk.cascT = 1 },
+		"zn":     func(p *Plan) { p.sk.zn = &kernels.ZnPlan{} },
+		"split":  func(p *Plan) { p.sk.stages[len(p.sk.stages)-1].split = 1 },
+		"ido":    func(p *Plan) { p.sk.stages[len(p.sk.stages)-1].ido = 2 },
+		"radix":  func(p *Plan) { p.sk.stages[len(p.sk.stages)-1].r = 8 },
+		"nostgs": func(p *Plan) { p.sk.stages = nil },
+		"nosk":   func(p *Plan) { p.sk = nil },
+		"n1":     func(p *Plan) { p.n = 1 },
+		"n0":     func(p *Plan) { p.n = 0 },
+	} {
+		p := newPlanA(1296, arithFMA)
+		mut(p)
+		if p.ifftFolded(dst, src) {
+			t.Errorf("%s: folded", name)
+		}
+	}
+}
+
 // TestIFFTFoldAccuracy: the folded inverse stays within the library's bound of
 // the exact DFT (computed in extended form, one sum per output with Kahan
 // compensation of the twiddle angle reduced exactly) at 144 points.
