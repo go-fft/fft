@@ -183,6 +183,9 @@ func (p *Plan) execute(dst, src []complex128, inverse bool) {
 	// were 9 ns of 137 at 256 points (go-fft/fft#124).
 	if done := p.f64 && fused64Run(dst, src, inverse) || p.f128 && fused128Run(dst, src, inverse) || p.f256 && fused256Run(dst, src, inverse) || p.f512 && fused512Run(dst, src, inverse) || p.f1024 && fused1024Run(dst, src, inverse) || p.f2048 && fused2048Run(dst, src, inverse); !done {
 		n := p.n
+		// Only the n points, like every other route: checkLen accepts longer
+		// slices, and dst[n:] stays untouched (go-fft/fft#217).
+		dst, src = dst[:n], src[:n]
 		if n <= 1 {
 			copy(dst, src)
 			return
