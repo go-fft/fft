@@ -1100,5 +1100,33 @@ plans, and every other route, keep the separate pass. Routes still paying it:
 `optionsnd.go`; the scaling in `bluestein.go` and `rader.go` is on an internal
 convolution kernel, not an inverse output. The kernel is AVX2; the AVX-512 path
 runs the same one for this route (its mid kernel needs ido >= 4), and no Zen 4
-or SDE run was available, so the 512-bit side is unvalidated. No timing is
-claimed here: the A/B needs a host at 1-minute load <= 8.
+or SDE run was available, so the 512-bit side is unvalidated.
+
+Measured (v0.55.3 against 642badf, the head of #212; 2026-12-13). Host
+offload-ccdps-9, AMD EPYC 7702 (Zen 2, AVX2), go 1.27.5, single core, run with
+`offload bench --max-load 8`; 1-minute load read 5.45, 5.74, 5.34 and 5.67
+around the rounds. Interleaved rounds A1 B1 A2 B2 B3 A3 (A = a clean clone of
+the v0.55.3 tag, B = the branch), 5 samples of 300 ms per size per round, 15
+per side; the median of the 15, read from the benchmark output (per-round
+values agree within about 0.3 %). 0 allocs/op on both sides at every size.
+
+| size | v0.55.3 ns/op | 642badf ns/op | change |
+|---|--:|--:|--:|
+| IFFT 1,296 | 3,287 | 3,074 | -6.5 % |
+| IFFT 2,592 | 7,065 | 6,555 | -7.2 % |
+| IFFT 1,024 (not foldable, control) | 2,119 | 2,111 | -0.4 % |
+| FFT 1,296 (control) | 3,066 | 3,053 | -0.4 % |
+| IFFT 1,002 (Bluestein, control) | 11,130 | 10,985 | -1.3 % |
+
+The controls put the noise floor at 0.4 to 1.3 % in the branch's favour, so
+the gain from the fold is about 5 to 7 %.
+
+FFTW 3.3.10 on the same host (built from source, tarball sha256
+56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467,
+`--enable-sse2 --enable-avx --enable-avx2 --enable-fma`, static, `cc -O3`,
+FFTW_MEASURE, best of 40 batches of 50 ms, two runs), from a one-size harness
+that reuses `fftw_bench.c`'s input, NOT from `fftw_bench.c` itself, whose
+FFTW_BACKWARD cases have not been run. At 1,296: forward 3,548 ns, backward
+unscaled 3,602 ns, backward plus a 1/n loop 4,041 to 4,054 ns, against our
+IFFT at 3,074 ns. The FFTW job was a separate job on the same host; its load
+was not read separately (offload enforced `--max-load 8`).
