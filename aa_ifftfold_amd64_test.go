@@ -86,19 +86,16 @@ func TestIFFTUsesFold(t *testing.T) {
 		t.Skip("no scaled final-pass kernel on this machine")
 	}
 	isolatePlans(t)
-	taken := 0
-	old := ifftFoldTaken
-	ifftFoldTaken = func() { taken++ }
-	defer func() { ifftFoldTaken = old }()
+	before := ifftFolds.Load()
 	src := foldInput(1296, 3)
 	dst := make([]complex128, 1296)
 	newPlanA(1296, arithFMA).IFFT(dst, src)
-	if taken != 1 {
-		t.Fatalf("default plan: fold taken %d times, want 1", taken)
+	if got := ifftFolds.Load() - before; got != 1 {
+		t.Fatalf("default plan: fold taken %d times, want 1", got)
 	}
 	newPlanA(1296, arithExact).IFFT(dst, src)
-	if taken != 1 {
-		t.Fatalf("exact plan: fold taken, count %d", taken)
+	if got := ifftFolds.Load() - before; got != 1 {
+		t.Fatalf("exact plan: fold taken, count %d", got)
 	}
 }
 

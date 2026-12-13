@@ -1,11 +1,15 @@
 package fft
 
-import "github.com/go-fft/fft/internal/kernels"
+import (
+	"sync/atomic"
 
-// ifftFoldTaken is called by IFFT each time it returns through the fold. It is a
-// seam for tests: the folded and the separate-pass results are bit-identical by
-// design, so no output tells which route ran.
-var ifftFoldTaken = func() {}
+	"github.com/go-fft/fft/internal/kernels"
+)
+
+// ifftFolds counts the inverse transforms that returned through the fold. It is
+// a seam for tests: the folded and the separate-pass results are bit-identical
+// by design, so no output tells which route ran.
+var ifftFolds atomic.Int64
 
 // ifftFolded runs the inverse transform of an FMA plan with the 1/n of IFFT
 // folded into the stores of its final pass, and reports true; it reports false,
@@ -19,7 +23,7 @@ var ifftFoldTaken = func() {}
 // (docs/perf-history.md).
 //
 // Exact plans and plans without fused products keep the separate pass: the fold
-// is the default plan's.
+// is the default plan's. Other platforms have no scaled kernel (ifftfold_other.go).
 func (p *Plan) ifftFolded(dst, src []complex128) bool {
 	if p.ar != arithFMA || p.sk == nil || p.n <= 1 {
 		return false
@@ -27,7 +31,11 @@ func (p *Plan) ifftFolded(dst, src []complex128) bool {
 	if p.f64 || p.f128 || p.f256 || p.f512 || p.f1024 || p.f2048 {
 		return false
 	}
-	return p.sk.runFolded(dst, src, 1/float64(p.n))
+	if !p.sk.runFolded(dst, src, 1/float64(p.n)) {
+		return false
+	}
+	ifftFolds.Add(1)
+	return true
 }
 
 // foldable reports whether the plan's final pass has a scaled kernel here: a
@@ -45,7 +53,9 @@ func (p *skPlan) foldable() bool {
 // runFolded is run (and the loop of transform) with the final pass replaced by
 // its scaled kernel: pass k writes dst when s-1-k is even, so the last pass
 // lands in dst, and an odd pass count over an aliased dst goes through the
-// scratch buffer's second half, as run does.
+// scratch buffer's second half, as run does. A plan that is foldable ends in
+// radix 12, so n is a multiple of 3 and never a power of two: the gap scratch
+// (takesGap) is never in play here.
 func (p *skPlan) runFolded(dst, src []complex128, scale float64) bool {
 	if !p.foldable() {
 		return false
@@ -53,19 +63,10 @@ func (p *skPlan) runFolded(dst, src []complex128, scale float64) bool {
 	bp := p.scratch.Get().(*[]complex128)
 	buf := *bp
 	n, s := p.n, len(p.stages)
-	gap := takesGap(n)
 	scr := buf[:n]
-	if gap {
-		scr = offTheSets(buf, dst, n)
-	}
 	in, even := src, dst
 	if s%2 == 1 && &dst[0] == &src[0] {
-		if gap {
-			copy(scr, src)
-			in = scr
-		} else {
-			even = buf[n : 2*n]
-		}
+		even = buf[n : 2*n]
 	}
 	for k := range s - 1 {
 		out := scr
