@@ -107,10 +107,23 @@ func TestIFFTFoldRefusals(t *testing.T) {
 	} {
 		p := newPlanA(1296, arithFMA)
 		mut(p)
-		if p.ifftFolded(dst, src) {
+		if foldedNoPanic(t, name, p, dst, src) {
 			t.Errorf("%s: folded", name)
 		}
 	}
+}
+
+// foldedNoPanic asks ifftFolded and turns a panic into an assertion: a guard
+// that is only held by the code after it crashing is not held by a test.
+func foldedNoPanic(t *testing.T, name string, p *Plan, dst, src []complex128) (folded bool) {
+	t.Helper()
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("%s: ifftFolded panicked instead of refusing: %v", name, r)
+			folded = false
+		}
+	}()
+	return p.ifftFolded(dst, src)
 }
 
 // TestIFFTFoldAccuracy: the folded inverse stays within the library's bound of
