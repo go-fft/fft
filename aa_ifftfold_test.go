@@ -85,6 +85,7 @@ func TestIFFTUsesFold(t *testing.T) {
 	if !kernels.StockhamLastScaledOK(12) {
 		t.Skip("no scaled final-pass kernel on this machine")
 	}
+	isolatePlans(t)
 	taken := 0
 	old := ifftFoldTaken
 	ifftFoldTaken = func() { taken++ }
