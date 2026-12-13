@@ -24,8 +24,8 @@ permissions:
 #     name+offset(FP)), builds it (cmd/asm encodes/validates the mnemonics),
 #     and RUNS the test suite.
 #   * The qemu-user jobs (arch-qemu) run the whole suite on the targets with no
-#     hosted runner (riscv64, loong64, ppc64le, s390x), which ship no assembly
-#     of their own here: the endianness and word-size guard.
+#     hosted runner (riscv64, arm, loong64, ppc64le, s390x), which ship no
+#     assembly of their own here: the endianness and word-size guard.
 #
 # So every line is either statement-covered by the gate or executed by a
 # per-arch job; the gate is never lowered and there is no coverage-gaming knob.
@@ -308,7 +308,13 @@ jobs:
   # qemu-user execution for the targets without a hosted runner. None ships
   # generated assembly here (the portable Go path runs), so this job is the
   # endianness (s390x is the project's only big-endian target) and word-size
-  # guard.
+  # guard. arm is 32-bit ARM (GOARM defaults to 7 when cross-compiling): the
+  # arm64 runners cannot be relied on to execute AArch32 binaries, so it runs
+  # here: a 32-bit word on a non-x86 FPU (386 has its own native lane). Its
+  # root package is sharded like loong64's (emulated on one core it took 1.6
+  # times riscv64's time); internal/gentwiddle, which the shards do not split,
+  # took three times riscv64's (math/big on 32-bit words), and is the one to
+  # watch against the timeout.
   arch-qemu:
     name: arch ${{ matrix.goarch }} (qemu${{ matrix.shard != '' && format(', shard {0}', matrix.shard) || '' }})
     # The suite takes 366 to 598 s on ppc64le against the 10-minute go test
@@ -326,6 +332,8 @@ jobs:
       matrix:
         include:
           - { goarch: riscv64, qemu: qemu-riscv64-static, shard: '' }
+          - { goarch: arm,     qemu: qemu-arm-static, shard: '0/2' }
+          - { goarch: arm,     qemu: qemu-arm-static, shard: '1/2' }
           - { goarch: loong64, qemu: qemu-loongarch64-static, shard: '0/2' }
           - { goarch: loong64, qemu: qemu-loongarch64-static, shard: '1/2' }
           - { goarch: ppc64le, qemu: qemu-ppc64le-static, shard: '0/3' }
@@ -376,8 +384,10 @@ jobs:
   # guard's bound and the size arithmetic behind it are different numbers. The
   # root package's own tests compile for 386 (their absurd sizes are big32,
   # big40 and big62, bigint_test.go) and run here too, next to
-  # internal/guardtest, the black-box suite. linux/386 binaries run natively on
-  # the amd64 runner.
+  # internal/guardtest, the black-box suite, and the rest of the module
+  # (internal/kernels, internal/gentwiddle). TestExactGolden holds 386 to the
+  # amd64 generic digests (goldenArch). linux/386 binaries run natively on the
+  # amd64 runner.
   arch-386:
     name: arch 386 (32-bit guards)
     runs-on: ubuntu-latest
@@ -391,10 +401,10 @@ jobs:
           GOARCH=386 go build ./...
           GOARCH=386 go vet ./internal/guardtest/
           GOARCH=386 go test -count=1 -v ./internal/guardtest/
-      - name: Vet + test the root package on 386
+      - name: Vet + test the whole module on 386
         run: |
-          GOARCH=386 go vet .
-          GOARCH=386 go test -count=1 .
+          GOARCH=386 go vet ./...
+          GOARCH=386 go test -count=1 ./...
 
   # refbench CI mode (go-scikit/roadmap#27, W3): the allocation count of every
   # case equals docs/perf.json, docs/perf-table.md is what perf.json generates,

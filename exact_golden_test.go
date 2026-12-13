@@ -30,8 +30,9 @@ import (
 // two or three different outputs depending on the CPU, which contradicts "a
 // result never depends on which CPU ran it"; they are listed in
 // testdata/exact_golden_amd64_cpu_dependent.txt and filed on #121. The arm64
-// file has all 458 (one NEON route). An architecture
-// without a file (s390x, ppc64le, riscv64, loong64, 386) is skipped.
+// file has all 458 (one NEON route). 386 and arm are held to the amd64
+// generic set below (goldenArch, exact_golden_class_other_test.go). An
+// architecture without a file (s390x, ppc64le, riscv64, loong64) is skipped.
 //
 // A second amd64 set is for a CPU without AVX2 (goldenClass: the generic class
 // of the gofft_cpusim lane): testdata/exact_golden_amd64_generic.txt, all 458
@@ -56,7 +57,7 @@ import (
 var goldenWrite = flag.Bool("golden.write", false, "write testdata/exact_golden_<GOARCH>.txt from the default calls (run against v0.28.16)")
 
 func goldenPath() string {
-	return filepath.Join("testdata", "exact_golden_"+runtime.GOARCH+goldenClass()+".txt")
+	return filepath.Join("testdata", "exact_golden_"+goldenArch()+goldenClass()+".txt")
 }
 
 func readGolden(t *testing.T) map[string]string {
@@ -82,6 +83,9 @@ func readGolden(t *testing.T) map[string]string {
 func TestExactGolden(t *testing.T) {
 	cases := exactCases()
 	if *goldenWrite {
+		if sharesGenericGolden() {
+			t.Fatalf("%s reads %s, the amd64 generic set: write it on amd64 as described above", runtime.GOARCH, goldenPath())
+		}
 		var lines []string
 		for _, c := range cases {
 			lines = append(lines, c.name+"\t"+digestAny(c.def()))

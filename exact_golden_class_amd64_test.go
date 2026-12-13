@@ -1,6 +1,10 @@
 package fft
 
-import "github.com/go-fft/fft/internal/kernels"
+import (
+	"runtime"
+
+	"github.com/go-fft/fft/internal/kernels"
+)
 
 // noAVX2 reports a machine whose Stockham passes are all the Go reference: the
 // simulated generic classes of the gofft_cpusim lane, or an x86-64 part older
@@ -24,3 +28,9 @@ func goldenClass() string {
 	}
 	return ""
 }
+
+// goldenArch: amd64 reads its own files.
+func goldenArch() string { return runtime.GOARCH }
+
+// sharesGenericGolden: amd64 writes the generic set, it does not borrow it.
+func sharesGenericGolden() bool { return false }

@@ -105,7 +105,7 @@ func oracleMemo(key string, f func() []cdd) []cdd {
 }
 
 // accLarge reports whether the long lengths run: not under -race or -short,
-// and not on the emulated architectures (loong64, ppc64le, riscv64, s390x
+// and not on the emulated architectures (arm, loong64, ppc64le, riscv64, s390x
 // under qemu), where the whole suite already takes most of the CI timeout.
 func accLarge() bool {
 	if raceEnabled || testing.Short() {
@@ -116,9 +116,10 @@ func accLarge() bool {
 
 // accEmulated: the architectures CI runs under qemu, where the sweep must
 // fit well inside the 10-minute go test timeout (s390x took 10m38s at 1,100).
+// 386 is not here: its lane runs natively on the amd64 runner.
 func accEmulated() bool {
 	switch runtime.GOARCH {
-	case "s390x", "ppc64le", "loong64", "riscv64":
+	case "s390x", "ppc64le", "loong64", "riscv64", "arm":
 		return true
 	}
 	return false
