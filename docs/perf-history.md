@@ -1053,3 +1053,52 @@ Not done here: a 512-bit radix-18 pass (18·6·12, and 18·12·12 for 2,592) wou
 replace a radix-6 and a radix-3 pass by one; it is estimated, not measured. A
 512-bit radix-9 pass was measured for 1,080 points earlier and did not meet the
 pass gate (0.84 to 0.865 of the 256-bit one).
+
+## Where the IFFT 1,296 "gap" comes from: the 1/n pass, not the kernels
+
+`Plan.IFFT` runs the inverse passes (`execute(dst, src, true)`, plan.go:162)
+and then a separate `scaleComplexA(dst[:n], 1/n)` pass (plan.go:163, a
+`floats.Scale` over 2n float64). `Plan.FFT` has no such pass, and the FFTW
+timer (`benchmarks/cbench/fftw_bench.c`) planned only `FFTW_FORWARD`, whose
+number was the one set against our scaled IFFT. FFTW's backward transform is
+unnormalised (manual, "What FFTW Really Computes"), so that was unlike with
+unlike. The timer now also plans `FFTW_BACKWARD` (`cbackward` in its JSON):
+`fftw_ns` is the unnormalised transform, `fftw_scaled_ns` adds a 1/n loop over
+the n results; `BenchmarkIFFTFold` times our FFT, IFFT and the unscaled inverse
+(`execute` alone) in one run.
+
+Measured on offload-ccdps-7 (AMD EPYC 7702, Zen 2, no AVX-512, so the 256-bit
+route; `offload bench --max-load 8 --go 1.27.5`, load 0.00, one exclusive
+core, 10 runs of 1 s, 0 allocations in all three):
+
+| 1,296 points | ns/op, median of 10 |
+|---|---|
+| FFT | 3,086 |
+| IFFT (passes + 1/n) | 3,306 |
+| inverse, unscaled (passes only) | 3,053 |
+
+The unscaled inverse is 0.989 of the forward transform: the passes are
+symmetric (the conjugated twiddle table costs nothing), and the whole 7 % gap
+is the standalone scaling pass (about 250 ns for 20 KB at one 256-bit store
+per cycle on this part; the ~137 ns on Zen 4 of #206 is the same pass at 512
+bits). Compare unscaled with unscaled, or FFTW backward plus its scaling loop
+with our IFFT.
+
+Done (#212): the 1/n is folded into the final pass's stores for the default
+and the FMA plan whose route ends in a radix-12 pass (the 1,296 route is
+3.3.3.4.12 on AMD with AVX2, and 6.6.3.12 only on a Zen 4 with AVX-512, whose
+ZMM path is not folded or validated).
+The twiddle tables cannot carry it (a last pass with ido = 1 takes no
+twiddle), so go-asmgen v0.33.0 generates a separate entry point,
+`skLast12AVX2Scaled`, whose stores are preceded by one VMULPD by the scalar
+(broadcast from a Go argument); the forward kernels are byte-identical. A
+product before the store is bit-identical to the standalone `floats.Scale`
+after it, so no golden digest moves, and `TestIFFTFoldBits` asserts that
+equality (out of place and in place, 12 to 3,888 points). Exact and no-FMA
+plans, and every other route, keep the separate pass. Routes still paying it:
+`plann.go`, `planorm.go` (inverse and normalised variants), `options1d.go` and
+`optionsnd.go`; the scaling in `bluestein.go` and `rader.go` is on an internal
+convolution kernel, not an inverse output. The kernel is AVX2; the AVX-512 path
+runs the same one for this route (its mid kernel needs ido >= 4), and no Zen 4
+or SDE run was available, so the 512-bit side is unvalidated. No timing is
+claimed here: the A/B needs a host at 1-minute load <= 8.

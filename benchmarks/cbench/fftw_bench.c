@@ -60,6 +60,15 @@ static double gflops(long n, double ns, int real) {
 typedef struct { fftw_plan p; } ctx_t;
 static void run_plan(void *c) { fftw_execute(((ctx_t *)c)->p); }
 
+typedef struct { fftw_plan p; fftw_complex *out; long n; double f; } bctx_t;
+static void run_plan_bwd(void *c) { fftw_execute(((bctx_t *)c)->p); }
+static void run_plan_bwd_scaled(void *c) {
+    bctx_t *b = c;
+    fftw_execute(b->p);
+    double *d = (double *)b->out;
+    for (long i = 0; i < 2 * b->n; i++) d[i] *= b->f;
+}
+
 static const long CSIZES[] = {256, 1024, 4096, 65536, 1048576,
                               1000, 1080, 1920, 1009, 1296, 10007};
 static const long RSIZES[] = {256, 1024, 4096, 65536, 1048576, 1000, 1080, 1920};
@@ -85,6 +94,31 @@ int main(void) {
         printf("%s{\"n\":%ld,\"fftw_ns\":%.1f,\"fftw_gflops\":%.3f,\"fftw_plan_ns\":%.1f}",
                s ? "," : "", n, ns, gflops(n, ns, 0), plan_ns);
         fprintf(stderr, "%9ld  %12.0f  %7.2f  %12.0f\n", n, ns, gflops(n, ns, 0), plan_ns);
+        fftw_destroy_plan(p); fftw_free(in); fftw_free(out);
+    }
+
+    /* ---- complex 1-D backward (FFTW_BACKWARD) ----
+     * FFTW's backward transform is UNNORMALISED (manual, "What FFTW Really
+     * Computes": a forward then a backward transform multiplies by n).
+     * go-fft's IFFT divides by n, so the like-for-like comparisons are
+     * "ours unscaled" against this number, or this number plus a loop that
+     * multiplies the n results by 1/n ("fftw_scaled_ns", timed in the same
+     * batch) against our IFFT. */
+    printf("],\"cbackward\":[");
+    fprintf(stderr, "\n## Complex backward, unnormalised (ns/op | + 1/n loop ns)\n");
+    for (size_t s = 0; s < sizeof(CSIZES) / sizeof(*CSIZES); s++) {
+        long n = CSIZES[s];
+        fftw_complex *in = fftw_malloc(sizeof(fftw_complex) * n);
+        fftw_complex *out = fftw_malloc(sizeof(fftw_complex) * n);
+        fftw_plan p = fftw_plan_dft_1d(n, in, out, FFTW_BACKWARD, FFTW_MEASURE);
+        for (long i = 0; i < n; i++)
+            in[i] = ((i * 7 + 1) % 13) * 0.1 + I * (((i * 3 + 2) % 11) * 0.1);
+        bctx_t c = {p, out, n, 1.0 / (double)n};
+        double ns = bench_ns(run_plan_bwd, &c, 0.2);
+        double sns = bench_ns(run_plan_bwd_scaled, &c, 0.2);
+        printf("%s{\"n\":%ld,\"fftw_ns\":%.1f,\"fftw_scaled_ns\":%.1f}",
+               s ? "," : "", n, ns, sns);
+        fprintf(stderr, "%9ld  %12.0f  %12.0f\n", n, ns, sns);
         fftw_destroy_plan(p); fftw_free(in); fftw_free(out);
     }
 

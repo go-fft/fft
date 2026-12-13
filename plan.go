@@ -154,13 +154,14 @@ func (p *Plan) FFT(dst, src []complex128) []complex128 {
 // dst. dst and src must each have length Len(); dst may alias src.
 func (p *Plan) IFFT(dst, src []complex128) []complex128 {
 	p.checkLen(dst, src)
-	p.execute(dst, src, true)
 	n := p.n
-	if n == 0 {
-		return dst
+	// A default plan whose final pass has a scaled kernel folds the 1/n into its
+	// stores (ifftfold_amd64.go); every other plan scales after the transform.
+	if !p.ifftFolded(dst, src) {
+		p.execute(dst, src, true)
+		// Only the n transformed values: a longer dst keeps the rest untouched.
+		scaleComplexA(dst[:n], 1/float64(n), p.ar)
 	}
-	// Only the n transformed values: a longer dst keeps the rest untouched.
-	scaleComplexA(dst[:n], 1/float64(n), p.ar)
 	return dst
 }
 
