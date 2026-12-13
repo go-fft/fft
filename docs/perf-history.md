@@ -1085,7 +1085,9 @@ bits). Compare unscaled with unscaled, or FFTW backward plus its scaling loop
 with our IFFT.
 
 Done (#212): the 1/n is folded into the final pass's stores for the default
-(FMA) plan whose route ends in a radix-12 pass (the 1,296 route is 6.6.3.12).
+and the FMA plan whose route ends in a radix-12 pass (the 1,296 route is
+3.3.3.4.12 on AMD with AVX2, and 6.6.3.12 only on a Zen 4 with AVX-512, whose
+ZMM path is not folded or validated).
 The twiddle tables cannot carry it (a last pass with ido = 1 takes no
 twiddle), so go-asmgen v0.33.0 generates a separate entry point,
 `skLast12AVX2Scaled`, whose stores are preceded by one VMULPD by the scalar

@@ -46,33 +46,9 @@ func needFold(t *testing.T) {
 func TestIFFTFoldBits(t *testing.T) {
 	needFold(t)
 	folded := 0
-	for _, n := range []int{12, 24, 36, 72, 144, 288, 432, 864, 1296, 1728, 2592, 3888, 12 * 101} {
-		p := newPlanA(n, arithFMA)
-		if p.sk == nil || !p.sk.foldable() {
-			continue
-		}
-		folded++
-		src := foldInput(n, uint64(n))
-		want := make([]complex128, n)
-		p.execute(want, src, true)
-		scaleComplexA(want, 1/float64(n), p.ar)
-
-		got := make([]complex128, n)
-		if !p.ifftFolded(got, src) {
-			t.Fatalf("n=%d: foldable plan did not fold", n)
-		}
-		for i := range want {
-			if math.Float64bits(real(got[i])) != math.Float64bits(real(want[i])) || math.Float64bits(imag(got[i])) != math.Float64bits(imag(want[i])) {
-				t.Fatalf("n=%d out of place: element %d = %v, want %v", n, i, got[i], want[i])
-			}
-		}
-		// Through the public method, in place.
-		in := append([]complex128(nil), src...)
-		p.IFFT(in, in)
-		for i := range want {
-			if in[i] != want[i] {
-				t.Fatalf("n=%d in place: element %d = %v, want %v", n, i, in[i], want[i])
-			}
+	for _, n := range []int{12, 24, 36, 72, 144, 288, 432, 540, 864, 972, 1296, 1728, 2592, 3888, 12 * 101} {
+		for _, a := range []arith{arithDefault, arithFMA} {
+			folded += foldBitsOne(t, n, a)
 		}
 	}
 	if folded == 0 {
@@ -80,14 +56,118 @@ func TestIFFTFoldBits(t *testing.T) {
 	}
 }
 
-// TestIFFTFoldRoute pins which plans fold: 1296 (6·6·3·12) does, the exact and
-// unfused plans never do.
+// foldBitsOne checks one plan and returns 1 if it was foldable.
+func foldBitsOne(t *testing.T, n int, a arith) int {
+	t.Helper()
+	{
+		p := newPlanA(n, a)
+		if p.sk == nil || !p.sk.foldable() {
+			return 0
+		}
+		src := foldInput(n, uint64(n))
+		want := make([]complex128, n)
+		p.execute(want, src, true)
+		scaleComplexA(want, 1/float64(n), p.ar)
+
+		got := make([]complex128, n)
+		if !p.ifftFolded(got, src) {
+			t.Fatalf("n=%d arith %d: foldable plan did not fold", n, a)
+		}
+		for i := range want {
+			if math.Float64bits(real(got[i])) != math.Float64bits(real(want[i])) || math.Float64bits(imag(got[i])) != math.Float64bits(imag(want[i])) {
+				t.Fatalf("n=%d arith %d out of place: element %d = %v, want %v", n, a, i, got[i], want[i])
+			}
+		}
+		// Through the public method, in place.
+		in := append([]complex128(nil), src...)
+		p.IFFT(in, in)
+		for i := range want {
+			if in[i] != want[i] {
+				t.Fatalf("n=%d arith %d in place: element %d = %v, want %v", n, a, i, in[i], want[i])
+			}
+		}
+	}
+	return 1
+}
+
+// TestIFFTProductionFolds: no forcing. On the AMD AVX2 production route (no
+// AVX-512 kernels, Intel's routes off) the default plan of 1,296 points, the
+// FMA plan and the package-level IFFT all return through the fold.
+func TestIFFTProductionFolds(t *testing.T) {
+	isolatePlans(t)
+	if !kernels.UseStockhamAVX2 || kernels.UseStockhamAVX512 || kernels.IntelCPU || !kernels.StockhamLastScaledOK(12) {
+		t.Skip("not the AMD AVX2 production route")
+	}
+	const n = 1296
+	src := foldInput(n, 11)
+	dst := make([]complex128, n)
+	cases := []struct {
+		name string
+		run  func()
+		want int64
+	}{
+		{"NewPlan", func() { NewPlan(n).IFFT(dst, src) }, 1},
+		{"FMA", func() { NewPlanWith(n, Options{FMA: true}).IFFT(dst, src) }, 1},
+		{"package", func() { _ = IFFT(src) }, 1},
+		{"in place", func() { x := append([]complex128(nil), src...); NewPlan(n).IFFT(x, x) }, 1},
+		{"Exact", func() { NewPlanWith(n, Options{Exact: true}).IFFT(dst, src) }, 0},
+	}
+	for _, c := range cases {
+		before := ifftFolds.Load()
+		c.run()
+		if got := ifftFolds.Load() - before; got != c.want {
+			t.Errorf("%s: fold taken %d times, want %d", c.name, got, c.want)
+		}
+	}
+}
+
+// TestIFFTFoldInPlaceOdd pins the ping-pong of runFolded: a plan with an odd
+// number of stages transformed in place must route its first pass through the
+// scratch buffer's second half, or that pass would read and write the same
+// array. (The other forms of that branch's condition, an out-of-place call or
+// an even count taking the second half too, are equivalent: the result does not
+// depend on which buffer holds an intermediate.)
+func TestIFFTFoldInPlaceOdd(t *testing.T) {
+	needFold(t)
+	odd := 0
+	for _, n := range []int{1296, 2592, 540, 972, 36, 432} {
+		p := newPlanA(n, arithDefault)
+		if p.sk == nil || !p.sk.foldable() || len(p.sk.stages)%2 == 0 {
+			continue
+		}
+		odd++
+		src := foldInput(n, uint64(n)+5)
+		want := make([]complex128, n)
+		p.execute(want, src, true)
+		scaleComplexA(want, 1/float64(n), p.ar)
+		x := append([]complex128(nil), src...)
+		before := ifftFolds.Load()
+		p.IFFT(x, x)
+		if ifftFolds.Load() != before+1 {
+			t.Fatalf("n=%d: no fold", n)
+		}
+		for i := range want {
+			if x[i] != want[i] {
+				t.Fatalf("n=%d in place, %d stages: element %d = %v, want %v", n, len(p.sk.stages), i, x[i], want[i])
+			}
+		}
+	}
+	if odd == 0 {
+		t.Fatal("no foldable plan with an odd number of stages")
+	}
+}
+
+// TestIFFTFoldRoute pins which plans fold: 1296 (3·3·3·4·12 on the AMD AVX2
+// route) does, for the default and the FMA plan; the exact and unfused plans
+// never do.
 func TestIFFTFoldRoute(t *testing.T) {
 	needFold(t)
 	src := foldInput(1296, 1)
 	dst := make([]complex128, 1296)
-	if p := newPlanA(1296, arithFMA); !p.ifftFolded(dst, src) {
-		t.Fatal("1296 on the default plan did not fold")
+	for _, a := range []arith{arithDefault, arithFMA} {
+		if p := newPlanA(1296, a); !p.ifftFolded(dst, src) {
+			t.Fatalf("1296 with arith %d did not fold", a)
+		}
 	}
 	for _, a := range []arith{arithExact, arithPlain} {
 		if p := newPlanA(1296, a); p.ifftFolded(dst, src) {
@@ -104,12 +184,16 @@ func TestIFFTUsesFold(t *testing.T) {
 	before := ifftFolds.Load()
 	src := foldInput(1296, 3)
 	dst := make([]complex128, 1296)
-	newPlanA(1296, arithFMA).IFFT(dst, src)
+	newPlanA(1296, arithDefault).IFFT(dst, src)
 	if got := ifftFolds.Load() - before; got != 1 {
 		t.Fatalf("default plan: fold taken %d times, want 1", got)
 	}
+	newPlanA(1296, arithFMA).IFFT(dst, src)
+	if got := ifftFolds.Load() - before; got != 2 {
+		t.Fatalf("FMA plan: fold count %d, want 2", got)
+	}
 	newPlanA(1296, arithExact).IFFT(dst, src)
-	if got := ifftFolds.Load() - before; got != 1 {
+	if got := ifftFolds.Load() - before; got != 2 {
 		t.Fatalf("exact plan: fold taken, count %d", got)
 	}
 }
@@ -160,13 +244,18 @@ func foldedNoPanic(t *testing.T, name string, p *Plan, dst, src []complex128) (f
 }
 
 // TestIFFTFoldAccuracy: the folded inverse stays within the library's bound of
-// the exact DFT (computed in extended form, one sum per output with Kahan
-// compensation of the twiddle angle reduced exactly) at 144 points.
+// the exact DFT (the twiddle angle reduced exactly, one sum per output) at 1,296
+// points, a size that takes the fold.
 func TestIFFTFoldAccuracy(t *testing.T) {
-	const n = 144
-	p := newPlanA(n, arithFMA)
+	needFold(t)
+	const n = 1296
+	p := newPlanA(n, arithDefault)
 	src := foldInput(n, 7)
+	before := ifftFolds.Load()
 	got := p.IFFT(make([]complex128, n), src)
+	if ifftFolds.Load()-before != 1 {
+		t.Fatal("the fold was not taken")
+	}
 	var worst, ref float64
 	for k := range n {
 		var s complex128

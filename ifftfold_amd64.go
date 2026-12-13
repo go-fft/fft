@@ -11,21 +11,25 @@ import (
 // by design, so no output tells which route ran.
 var ifftFolds atomic.Int64
 
-// ifftFolded runs the inverse transform of an FMA plan with the 1/n of IFFT
-// folded into the stores of its final pass, and reports true; it reports false,
-// having touched nothing, for every plan whose final pass has no scaled kernel
-// (IFFT then runs the transform and its separate scaling pass, as it always did).
+// ifftFolded runs the inverse transform of a default or FMA plan with the 1/n
+// of IFFT folded into the stores of its final pass, and reports true; it
+// reports false, having touched nothing, for every plan whose final pass has no
+// scaled kernel (IFFT then runs the transform and its separate scaling pass, as
+// it always did).
 //
 // The scaled kernel multiplies each part of every stored value by 1/n with one
 // IEEE product, as the standalone pass (floats.Scale) does after the store, so
 // the two are bit-identical: nothing about the plan's accuracy moves. What goes
-// is a read and a write of the whole output, 6 % of a 1296-point inverse
-// (docs/perf-history.md).
+// is a read and a write of the whole output (an estimate of the saving, not a
+// measurement: timing is in docs/perf-history.md once measured).
 //
-// Exact plans and plans without fused products keep the separate pass: the fold
-// is the default plan's. Other platforms have no scaled kernel (ifftfold_other.go).
+// The default and the FMA plan both fold: scaleComplexA is floats.Scale for
+// each, and the radix-12 final kernel has no FMA twin (StockhamLastScaledOK), so
+// both run the same kernel. Exact plans (scaleComplex, a different product) and
+// NoFMA plans keep the separate pass. Other platforms have no scaled kernel
+// (ifftfold_other.go).
 func (p *Plan) ifftFolded(dst, src []complex128) bool {
-	if p.ar != arithFMA || p.sk == nil || p.n <= 1 {
+	if (p.ar != arithFMA && p.ar != arithDefault) || p.sk == nil || p.n <= 1 {
 		return false
 	}
 	if p.f64 || p.f128 || p.f256 || p.f512 || p.f1024 || p.f2048 {
