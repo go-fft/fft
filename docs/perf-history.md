@@ -1100,5 +1100,48 @@ plans, and every other route, keep the separate pass. Routes still paying it:
 `optionsnd.go`; the scaling in `bluestein.go` and `rader.go` is on an internal
 convolution kernel, not an inverse output. The kernel is AVX2; the AVX-512 path
 runs the same one for this route (its mid kernel needs ido >= 4), and no Zen 4
-or SDE run was available, so the 512-bit side is unvalidated. No timing is
-claimed here: the A/B needs a host at 1-minute load <= 8.
+or SDE run was available, so the 512-bit side is unvalidated.
+
+Measured (v0.55.3 against 642badf, the head of #212; 2026-12-13). Host
+offload-ccdps-9, AMD EPYC 7702 (Zen 2, AVX2), go 1.27.5, single core, run with
+`offload bench --max-load 8`; 1-minute load read 5.45, 5.74, 5.34 and 5.67
+around the rounds. Interleaved rounds A1 B1 A2 B2 B3 A3 (A = a clean clone of
+the v0.55.3 tag, B = the branch), 5 samples of 300 ms per size per round, 15
+per side. The medians and changes below are what `benchstat` prints over the
+six raw round files (`docs/perf-data/ifft-fold/`: `out-ab-A1..A3.txt`,
+`out-ab-B1..B3.txt`, pooled in `a-v0.55.3.txt` and `b-folded.txt`; the output
+is `benchstat.txt`, from `benchstat a-v0.55.3.txt b-folded.txt`); every change
+has p=0.000 over n=15, and every ± prints 0 %. 0 allocs/op on both sides at
+every size.
+
+| size | v0.55.3 ns/op | 642badf ns/op | change |
+|---|--:|--:|--:|
+| IFFT 1,296 | 3,289 | 3,074 | -6.54 % |
+| IFFT 2,592 | 7,067 | 6,557 | -7.22 % |
+| IFFT 1,024 (not foldable, control) | 2,120 | 2,111 | -0.42 % |
+| FFT 1,296 (control) | 3,072 | 3,052 | -0.65 % |
+| IFFT 1,002 (Bluestein, control) | 11,130 | 10,990 | -1.29 % |
+
+(`benchstat` prints the Bluestein medians as 11.13 and 10.99 µs.) The controls
+put the noise floor at 0.4 to 1.3 % in the branch's favour, so the gain from
+the fold is about 5 to 7 %. Single samples are noisier than the medians: within
+a round the samples of one size span up to about 2 % (FFT 1,296 in A3, 3,064 to
+3,130 ns).
+
+FFTW 3.3.10 on the same host (built from source, tarball sha256
+56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467,
+`--enable-sse2 --enable-avx --enable-avx2 --enable-fma`, static, `cc -O3`,
+FFTW_MEASURE, best of 40 batches of 50 ms, two runs), from a one-size harness
+that reuses `fftw_bench.c`'s input, NOT from `fftw_bench.c` itself, whose
+FFTW_BACKWARD cases have not been run. At 1,296: forward 3,548 ns, backward
+unscaled 3,602 ns, backward plus a 1/n loop 4,041 to 4,054 ns, against our
+IFFT at 3,074 ns. At 1,024 (same harness, raw output in
+`docs/perf-data/ifft-fold/out-fftw.txt`): forward 1,836 to 1,837 ns, backward
+unscaled 1,832 to 1,834 ns, backward plus a 1/n loop 2,197 to 2,199 ns, against
+our IFFT at 2,111 ns. So at 1,296 our scaled IFFT is faster than FFTW's
+unscaled backward (3,074 against 3,602), while at 1,024 FFTW unscaled is faster
+(1,833 against 2,111, about 13 %) and ours is faster than FFTW plus its scaling
+loop; the 1,024 gap is open as go-fft/fft#218. The two sides use different
+statistics (FFTW best of 40 batches, ours a median of 15 samples), which favours
+FFTW. The FFTW job was a separate job on the same host; its load was not read
+separately (offload enforced `--max-load 8`).

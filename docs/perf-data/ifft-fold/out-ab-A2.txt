@@ -1,0 +1,32 @@
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkZZFoldAB/IFFT1296         	  108016	      3293 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1296         	  109750	      3285 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1296         	  109695	      3289 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1296         	  108369	      3289 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1296         	  109546	      3285 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT2592         	   51004	      7068 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT2592         	   51063	      7067 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT2592         	   51121	      7065 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT2592         	   51205	      7062 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT2592         	   51062	      7056 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1024         	  168512	      2130 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1024         	  169188	      2126 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1024         	  169651	      2127 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1024         	  169572	      2128 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFT1024         	  169905	      2127 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/FFT1296          	  116817	      3075 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/FFT1296          	  116966	      3076 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/FFT1296          	  116790	      3077 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/FFT1296          	  116935	      3073 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/FFT1296          	  117061	      3076 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFTBluestein1002         	   32448	     11096 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFTBluestein1002         	   32404	     11103 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFTBluestein1002         	   32448	     11102 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFTBluestein1002         	   32364	     11097 ns/op	       1 B/op	       0 allocs/op
+BenchmarkZZFoldAB/IFFTBluestein1002         	   32440	     11097 ns/op	       1 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	10.379s
+exit 0

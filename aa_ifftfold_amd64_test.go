@@ -121,12 +121,13 @@ func TestIFFTProductionFolds(t *testing.T) {
 	}
 }
 
-// TestIFFTFoldInPlaceOdd pins the ping-pong of runFolded: a plan with an odd
-// number of stages transformed in place must route its first pass through the
-// scratch buffer's second half, or that pass would read and write the same
-// array. (The other forms of that branch's condition, an out-of-place call or
-// an even count taking the second half too, are equivalent: the result does not
-// depend on which buffer holds an intermediate.)
+// TestIFFTFoldInPlaceOdd covers the in-place path of runFolded for plans with
+// an odd number of stages. It does NOT pin the ping-pong swap: mutating the
+// swap does not fail it, because that mutant is equivalent (pass 0 has l1 = 1,
+// so the first pass writes every element it reads at the same index and the
+// result does not depend on which buffer holds the intermediate). What the test
+// does assert is that the in-place folded result is bit-identical to the
+// unfolded transform followed by the separate 1/n pass.
 func TestIFFTFoldInPlaceOdd(t *testing.T) {
 	needFold(t)
 	odd := 0

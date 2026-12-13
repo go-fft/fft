@@ -20,8 +20,8 @@ var ifftFolds atomic.Int64
 // The scaled kernel multiplies each part of every stored value by 1/n with one
 // IEEE product, as the standalone pass (floats.Scale) does after the store, so
 // the two are bit-identical: nothing about the plan's accuracy moves. What goes
-// is a read and a write of the whole output (an estimate of the saving, not a
-// measurement: timing is in docs/perf-history.md once measured).
+// is a read and a write of the whole output (measured: docs/perf-history.md,
+// 6.5 to 7.2 % on IFFT 1,296 and 2,592, AMD EPYC 7702).
 //
 // The default and the FMA plan both fold: scaleComplexA is floats.Scale for
 // each, and the radix-12 final kernel has no FMA twin (StockhamLastScaledOK), so

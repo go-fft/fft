@@ -1,0 +1,29 @@
+=== RUN   TestFFTWBackward
+    build_test.go:46: status=200 OK sha256=56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467
+FFTW fftw-3.3.10-sse2-avx-avx2-avx2_128
+forward n=1296 ns/op: 3548.0 3547.2 3547.4
+backward_unscaled n=1296 ns/op: 3601.7 3604.7 3604.0
+backward_plus_1/n_loop n=1296 ns/op: 4045.0 4054.1 4052.6
+    build_test.go:61: FFTW fftw-3.3.10-sse2-avx-avx2-avx2_128
+        forward n=1296 ns/op: 3548.0 3547.2 3547.4
+        backward_unscaled n=1296 ns/op: 3601.7 3604.7 3604.0
+        backward_plus_1/n_loop n=1296 ns/op: 4045.0 4054.1 4052.6
+FFTW fftw-3.3.10-sse2-avx-avx2-avx2_128
+forward n=1296 ns/op: 3548.3 3547.5 3550.1
+backward_unscaled n=1296 ns/op: 3603.3 3602.2 3602.9
+backward_plus_1/n_loop n=1296 ns/op: 4040.8 4043.7 4042.8
+    build_test.go:61: FFTW fftw-3.3.10-sse2-avx-avx2-avx2_128
+        forward n=1296 ns/op: 3548.3 3547.5 3550.1
+        backward_unscaled n=1296 ns/op: 3603.3 3602.2 3602.9
+        backward_plus_1/n_loop n=1296 ns/op: 4040.8 4043.7 4042.8
+FFTW fftw-3.3.10-sse2-avx-avx2-avx2_128
+forward n=1024 ns/op: 1836.9 1837.4 1835.8
+backward_unscaled n=1024 ns/op: 1832.3 1833.6 1833.4
+backward_plus_1/n_loop n=1024 ns/op: 2196.6 2198.8 2198.6
+    build_test.go:61: FFTW fftw-3.3.10-sse2-avx-avx2-avx2_128
+        forward n=1024 ns/op: 1836.9 1837.4 1835.8
+        backward_unscaled n=1024 ns/op: 1832.3 1833.6 1833.4
+        backward_plus_1/n_loop n=1024 ns/op: 2196.6 2198.8 2198.6
+--- PASS: TestFFTWBackward (439.41s)
+PASS
+ok  	fftwbench	439.418s
