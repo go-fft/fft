@@ -12,7 +12,9 @@ func TestStockhamLastScaledRefusals(t *testing.T) {
 	if StockhamLastScaledOK(11) {
 		t.Fatal("StockhamLastScaledOK(11) = true")
 	}
-	if !StockhamLastScaledOK(12) {
+	restore, ok := ForceHostSIMD()
+	defer restore()
+	if !ok || !StockhamLastScaledOK(12) {
 		t.Skip("no scaled radix-12 kernel on this machine")
 	}
 	defer func() {

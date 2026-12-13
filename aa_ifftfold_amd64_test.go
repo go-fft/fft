@@ -22,10 +22,29 @@ func foldInput(n int, seed uint64) []complex128 {
 // TestIFFTFoldBits: the folded inverse of a default plan is bit-identical to
 // the transform followed by the standalone scaling pass it replaces, in place
 // and out of place, so the fold moves no ulp (the #121 bound holds as it did).
-func TestIFFTFoldBits(t *testing.T) {
-	if !kernels.StockhamLastScaledOK(12) {
+// needFold skips unless the host can run the scaled final-pass kernel. It turns
+// the AVX2 gates on as the hardware says even under a simulated class that has
+// them off (the "generic" lane), so the fold is covered in every lane.
+func needFold(t *testing.T) {
+	t.Helper()
+	restore, ok := kernels.ForceHostSIMD()
+	t.Cleanup(restore)
+	if !ok || !kernels.StockhamLastScaledOK(12) {
 		t.Skip("no scaled final-pass kernel on this machine")
 	}
+	// The route the AMD AVX2 classes take (odd radices first, composite
+	// factorization), so 1,296 ends in a radix-12 pass in every lane.
+	oo, oc, c2, hc, he, r16, r9 := oddRadicesFirst, compOddFirst, comp2On, hswCompOn, hswE11On, compRadix16On, csRadix9On
+	oddRadicesFirst, compOddFirst, comp2On = true, true, true
+	hswCompOn, hswE11On, compRadix16On, csRadix9On = false, false, false, false
+	t.Cleanup(func() {
+		oddRadicesFirst, compOddFirst, comp2On, hswCompOn, hswE11On, compRadix16On, csRadix9On = oo, oc, c2, hc, he, r16, r9
+	})
+	isolatePlans(t)
+}
+
+func TestIFFTFoldBits(t *testing.T) {
+	needFold(t)
 	folded := 0
 	for _, n := range []int{12, 24, 36, 72, 144, 288, 432, 864, 1296, 1728, 2592, 3888, 12 * 101} {
 		p := newPlanA(n, arithFMA)
@@ -64,9 +83,7 @@ func TestIFFTFoldBits(t *testing.T) {
 // TestIFFTFoldRoute pins which plans fold: 1296 (6·6·3·12) does, the exact and
 // unfused plans never do.
 func TestIFFTFoldRoute(t *testing.T) {
-	if !kernels.StockhamLastScaledOK(12) {
-		t.Skip("no scaled final-pass kernel on this machine")
-	}
+	needFold(t)
 	src := foldInput(1296, 1)
 	dst := make([]complex128, 1296)
 	if p := newPlanA(1296, arithFMA); !p.ifftFolded(dst, src) {
@@ -82,9 +99,7 @@ func TestIFFTFoldRoute(t *testing.T) {
 // TestIFFTUsesFold: Plan.IFFT itself returns through the fold on the default
 // 1296 plan, and through the separate pass on the exact one.
 func TestIFFTUsesFold(t *testing.T) {
-	if !kernels.StockhamLastScaledOK(12) {
-		t.Skip("no scaled final-pass kernel on this machine")
-	}
+	needFold(t)
 	isolatePlans(t)
 	before := ifftFolds.Load()
 	src := foldInput(1296, 3)
@@ -103,9 +118,7 @@ func TestIFFTUsesFold(t *testing.T) {
 // time, on a plan that would otherwise take it (ifftFolded is asked directly, so
 // no transform runs with a mismatched flag).
 func TestIFFTFoldRefusals(t *testing.T) {
-	if !kernels.StockhamLastScaledOK(12) {
-		t.Skip("no scaled final-pass kernel on this machine")
-	}
+	needFold(t)
 	src := foldInput(1296, 2)
 	dst := make([]complex128, 1296)
 	for name, mut := range map[string]func(p *Plan){
