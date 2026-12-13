@@ -79,6 +79,28 @@ func TestIFFTFoldRoute(t *testing.T) {
 	}
 }
 
+// TestIFFTUsesFold: Plan.IFFT itself returns through the fold on the default
+// 1296 plan, and through the separate pass on the exact one.
+func TestIFFTUsesFold(t *testing.T) {
+	if !kernels.StockhamLastScaledOK(12) {
+		t.Skip("no scaled final-pass kernel on this machine")
+	}
+	taken := 0
+	old := ifftFoldTaken
+	ifftFoldTaken = func() { taken++ }
+	defer func() { ifftFoldTaken = old }()
+	src := foldInput(1296, 3)
+	dst := make([]complex128, 1296)
+	newPlanA(1296, arithFMA).IFFT(dst, src)
+	if taken != 1 {
+		t.Fatalf("default plan: fold taken %d times, want 1", taken)
+	}
+	newPlanA(1296, arithExact).IFFT(dst, src)
+	if taken != 1 {
+		t.Fatalf("exact plan: fold taken, count %d", taken)
+	}
+}
+
 // TestIFFTFoldRefusals: every condition that keeps a plan off the fold, one at a
 // time, on a plan that would otherwise take it (ifftFolded is asked directly, so
 // no transform runs with a mismatched flag).

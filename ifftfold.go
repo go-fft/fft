@@ -2,6 +2,11 @@ package fft
 
 import "github.com/go-fft/fft/internal/kernels"
 
+// ifftFoldTaken is called by IFFT each time it returns through the fold. It is a
+// seam for tests: the folded and the separate-pass results are bit-identical by
+// design, so no output tells which route ran.
+var ifftFoldTaken = func() {}
+
 // ifftFolded runs the inverse transform of an FMA plan with the 1/n of IFFT
 // folded into the stores of its final pass, and reports true; it reports false,
 // having touched nothing, for every plan whose final pass has no scaled kernel

@@ -158,6 +158,7 @@ func (p *Plan) IFFT(dst, src []complex128) []complex128 {
 	// A default plan whose final pass has a scaled kernel folds the 1/n into its
 	// stores (ifftfold.go); every other plan scales after the transform.
 	if p.ifftFolded(dst, src) {
+		ifftFoldTaken()
 		return dst
 	}
 	p.execute(dst, src, true)
