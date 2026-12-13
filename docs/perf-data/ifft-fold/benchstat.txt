@@ -1,0 +1,34 @@
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+                           │ a-v0.55.3.txt │            b-folded.txt            │
+                           │    sec/op     │   sec/op     vs base               │
+ZZFoldAB/IFFT1296              3.289µ ± 0%   3.074µ ± 0%  -6.54% (p=0.000 n=15)
+ZZFoldAB/IFFT2592              7.067µ ± 0%   6.557µ ± 0%  -7.22% (p=0.000 n=15)
+ZZFoldAB/IFFT1024              2.120µ ± 0%   2.111µ ± 0%  -0.42% (p=0.000 n=15)
+ZZFoldAB/FFT1296               3.072µ ± 0%   3.052µ ± 0%  -0.65% (p=0.000 n=15)
+ZZFoldAB/IFFTBluestein1002     11.13µ ± 0%   10.99µ ± 0%  -1.29% (p=0.000 n=15)
+geomean                        4.419µ        4.274µ       -3.27%
+
+                           │ a-v0.55.3.txt │            b-folded.txt             │
+                           │     B/op      │    B/op     vs base                 │
+ZZFoldAB/IFFT1296             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/IFFT2592             1.000 ± 0%     1.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/IFFT1024             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/FFT1296              0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/IFFTBluestein1002    1.000 ± 0%     1.000 ± 0%       ~ (p=1.000 n=15) ¹
+geomean                                  ²               +0.00%                ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │ a-v0.55.3.txt │            b-folded.txt             │
+                           │   allocs/op   │ allocs/op   vs base                 │
+ZZFoldAB/IFFT1296             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/IFFT2592             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/IFFT1024             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/FFT1296              0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+ZZFoldAB/IFFTBluestein1002    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=15) ¹
+geomean                                  ²               +0.00%                ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
