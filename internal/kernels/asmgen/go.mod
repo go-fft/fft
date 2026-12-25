@@ -4,6 +4,6 @@
 // go-asmgen to (re)produce the committed .s files via `go generate`.
 module github.com/go-fft/fft/internal/kernels/asmgen
 
-go 1.27.3
+go 1.27.5
 
-require github.com/go-asmgen/asmgen v0.33.0
+require github.com/go-asmgen/asmgen v0.37.0
