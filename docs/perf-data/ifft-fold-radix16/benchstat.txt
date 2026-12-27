@@ -1,0 +1,55 @@
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+                           │  base.txt   │             head.txt              │
+                           │   sec/op    │   sec/op     vs base              │
+IFFTFold/FFT/512             813.2n ± 0%   814.9n ± 1%       ~ (p=0.154 n=7)
+IFFTFold/IFFT/512            914.4n ± 1%   911.8n ± 4%       ~ (p=0.090 n=7)
+IFFTFold/IFFTunscaled/512    811.2n ± 0%   817.3n ± 3%  +0.75% (p=0.001 n=7)
+IFFTFold/FFT/1024            1.953µ ± 1%   1.961µ ± 2%  +0.41% (p=0.023 n=7)
+IFFTFold/IFFT/1024           2.135µ ± 0%   1.989µ ± 1%  -6.84% (p=0.001 n=7)
+IFFTFold/IFFTunscaled/1024   1.918µ ± 1%   1.921µ ± 1%       ~ (p=0.153 n=7)
+IFFTFold/FFT/2048            4.491µ ± 1%   4.463µ ± 0%  -0.62% (p=0.009 n=7)
+IFFTFold/IFFT/2048           4.882µ ± 1%   4.931µ ± 2%  +1.00% (p=0.024 n=7)
+IFFTFold/IFFTunscaled/2048   4.351µ ± 1%   4.379µ ± 1%  +0.64% (p=0.017 n=7)
+IFFTFold/FFT/4096            9.576µ ± 2%   9.518µ ± 2%       ~ (p=0.053 n=7)
+IFFTFold/IFFT/4096           10.37µ ± 1%   10.36µ ± 2%       ~ (p=0.902 n=7)
+IFFTFold/IFFTunscaled/4096   9.511µ ± 2%   9.476µ ± 3%       ~ (p=0.456 n=7)
+geomean                      2.950µ        2.936µ       -0.49%
+
+                           │   base.txt   │              head.txt              │
+                           │     B/op     │    B/op     vs base                │
+IFFTFold/FFT/512             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/512            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/512    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/FFT/1024            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/1024           0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/1024   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/FFT/2048            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/2048           0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/2048   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/FFT/4096            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/4096           0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/4096   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+geomean                                 ²               +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean
+
+                           │   base.txt   │              head.txt              │
+                           │  allocs/op   │ allocs/op   vs base                │
+IFFTFold/FFT/512             0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/512            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/512    0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/FFT/1024            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/1024           0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/1024   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/FFT/2048            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/2048           0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/2048   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/FFT/4096            0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFT/4096           0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+IFFTFold/IFFTunscaled/4096   0.000 ± 0%     0.000 ± 0%       ~ (p=1.000 n=7) ¹
+geomean                                 ²               +0.00%               ²
+¹ all samples are equal
+² summaries must be >0 to compute geomean

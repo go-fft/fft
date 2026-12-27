@@ -1145,3 +1145,27 @@ loop; the 1,024 gap is open as go-fft/fft#218. The two sides use different
 statistics (FFTW best of 40 batches, ours a median of 15 samples), which favours
 FFTW. The FFTW job was a separate job on the same host; its load was not read
 separately (offload enforced `--max-load 8`).
+
+## 1,024 points: the 1/n folded into a radix-16 final pass (#218)
+
+On AMD AVX2 the 1,024-point route is 8·8·16, so the radix-12 fold did not
+apply. go-asmgen v0.38.0 generates scaled twins of both radix-16 final passes
+(AVX2 and AVX2+FMA), and the fold now follows the last stage, with the gap
+scratch of power-of-two lengths from 1,024 points. The result is bit-identical
+to the unfolded transform followed by the 1/n pass. Exact and no-FMA plans do
+not fold. Fused-kernel plans (Zen 4) are unchanged.
+
+Measured 2026-12-27, offload-ccdps-9 (EPYC 7702), go 1.27.5, `offload bench
+--max-load 8`, base aac8e3c against this change, 7 interleaved runs per side
+(`docs/perf-data/ifft-fold-radix16/`, `benchstat -ignore offload base.txt
+head.txt`):
+
+| size | base | folded | change |
+|---|--:|--:|--:|
+| IFFT 512 | 914.4 ns | 911.8 ns | ~ (p=0.090) |
+| IFFT 1,024 | 2,135 ns | 1,989 ns | -6.84 % (p=0.001) |
+| IFFT 2,048 | 4,882 ns | 4,931 ns | +1.00 % (p=0.024) |
+| IFFT 4,096 | 10.37 µs | 10.36 µs | ~ (p=0.902) |
+
+The unfolded controls (FFT and unscaled inverse, same sizes) move between
+-0.62 % and +0.75 %. FFTW was not re-measured in this run.
