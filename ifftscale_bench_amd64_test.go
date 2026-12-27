@@ -27,7 +27,7 @@ func BenchmarkIFFTFold(b *testing.B) {
 	b.Logf("cpu: %s", cpuLine("model name"))
 	fl := cpuLine("flags")
 	b.Logf("avx512f=%v", strings.Contains(fl, " avx512f"))
-	for _, n := range []int{1296, 1080, 1440, 1920, 1024, 4096} {
+	for _, n := range []int{1296, 1080, 1440, 1920, 512, 1024, 2048, 4096} {
 		p := NewPlan(n)
 		src := make([]complex128, n)
 		for i := range src {

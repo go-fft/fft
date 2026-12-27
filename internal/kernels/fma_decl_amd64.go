@@ -316,6 +316,9 @@ func skLast8AVX512FMA(cc, ch *complex128, k *float64, l1 int)
 func skLast16AVX2FMA(cc, ch *complex128, k *float64, l1 int)
 
 //go:noescape
+func skLast16AVX2FMAScaled(cc, ch *complex128, k *float64, l1 int, s float64)
+
+//go:noescape
 func csLast9AVX2FMA(cc, ch *complex128, k *float64, l1 int)
 
 //go:noescape

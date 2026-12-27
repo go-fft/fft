@@ -626,6 +626,9 @@ func skPass16AVX2(cc, ch, tw *complex128, k *float64, ido, l1 int)
 //go:noescape
 func skLast16AVX2(cc, ch *complex128, k *float64, l1 int)
 
+//go:noescape
+func skLast16AVX2Scaled(cc, ch *complex128, k *float64, l1 int, s float64)
+
 // skTwLen is the length of StockhamTwiddles' table for a pass with ido >= 2.
 func skTwLen(r, ido int) int {
 	if r == 16 {

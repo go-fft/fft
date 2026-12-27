@@ -1,0 +1,127 @@
+offload: waiting: load 10.5 is above the threshold 8.0
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  276056	       814.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  262660	       911.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  293102	       819.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122221	      1966 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  120399	      1988 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  124761	      1921 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53712	      4469 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   48705	      4935 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   54838	      4379 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   25251	      9499 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   23118	     10495 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   25107	      9564 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.407s
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  274075	       819.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  260894	       913.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  292405	       819.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122498	      1956 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  119956	      1986 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  125074	      1930 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53432	      4459 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   48818	      4931 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   54885	      4370 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   25255	      9483 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   23200	     10355 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   25347	      9465 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.402s
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  276184	       812.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  263818	       909.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  293522	       816.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122082	      1956 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  120837	      1984 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  121752	      1917 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53749	      4447 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   48858	      4907 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   55002	      4366 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   24747	      9687 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   23236	     10346 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   25320	      9474 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.396s
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  279196	       813.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  263892	       910.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  294320	       816.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122378	      1961 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  120700	      1989 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  122916	      1920 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53674	      4465 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   48741	      4921 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   54891	      4373 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   25143	      9572 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   23184	     10358 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   25267	      9497 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.404s
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  274138	       811.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  262284	       910.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  293028	       815.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122318	      1996 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  120276	      1992 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  124704	      1932 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53584	      4463 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   48711	      4920 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   54962	      4381 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   25202	      9510 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   23180	     10446 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   25138	      9476 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.408s
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  276417	       820.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  262536	       911.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  293533	       817.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122580	      1965 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  120603	      1991 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  125078	      1921 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53653	      4469 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   48627	      4948 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   53988	      4385 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   25234	      9520 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   23211	     10319 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   25370	      9459 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.404s
+goos: linux
+goarch: amd64
+pkg: github.com/go-fft/fft
+cpu: AMD EPYC 7702 64-Core Processor                
+BenchmarkIFFTFold/FFT/512         	  275164	       816.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/512        	  252507	       949.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/512         	  285792	       837.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/1024                 	  122505	      1961 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/1024                	  118976	      2017 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/1024        	  124984	      1919 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/2048                 	   53595	      4461 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/2048                	   47802	      5020 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/2048        	   54230	      4428 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/FFT/4096                 	   25158	      9518 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFT/4096                	   22687	     10576 ns/op	       0 B/op	       0 allocs/op
+BenchmarkIFFTFold/IFFTunscaled/4096        	   24664	      9730 ns/op	       0 B/op	       0 allocs/op
+PASS
+ok  	github.com/go-fft/fft	3.410s

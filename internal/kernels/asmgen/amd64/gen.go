@@ -60,6 +60,8 @@ func main() {
 	// where the AVX-512 kernels run (see radix16TableAMD64).
 	k.Pass(fb, "skPass16AVX2", 16)
 	k.Last(fb, "skLast16AVX2", 16)
+	// With the inverse transform's 1/n folded into its stores (lastscaled_amd64.go).
+	k.LastScaled(fb, "skLast16AVX2Scaled", 16)
 	// Radix 12 (Round 24), for composites, which never run the AVX-512 kernels.
 	k.Pass(fb, "skPass12AVX2", 12)
 	k.Last(fb, "skLast12AVX2", 12)
@@ -280,6 +282,7 @@ func genFMAFiles() {
 	kf.Last(f, "skLast8AVX2FMA", 8)
 	kf.Last512(f, "skLast8AVX512FMA", 8)
 	kf.Last(f, "skLast16AVX2FMA", 16)
+	kf.LastScaled(f, "skLast16AVX2FMAScaled", 16)
 	kf.Last(f, "csLast9AVX2FMA", 9)
 	kf.LastRun(f, "skLastRun8AVX2FMA", 8)
 	kf.LastRun512(f, "skLastRun8AVX512FMA", 8)
