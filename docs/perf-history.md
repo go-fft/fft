@@ -1176,10 +1176,10 @@ measure code layout and noise, not the fold. An independent interleaved
 re-run (5+5 runs, `--max-load 16`) gave IFFT 1,024 -6.39 % (p=0.000) and
 IFFT 2,048 +0.56 %, with the unscaled 2,048 control at +0.25 %. 5,120 folds
 but was not measured; neither were the new Intel folds (AVX2 2,048 as
-8·16·16, and the AVX-512 composite routes that end in radix 16 when
-`compRadix16On` is set), which the tests cover for correctness only. The
-AVX-512 radix-16 table (`intelRadix16Table512`) holds only 128 = 16·8, which
-ends in radix 8 and never folds.
+8·16·16, and the Intel composites that `hswComp2Factors` ends in radix 16,
+which run the AVX2 kernels on AVX-512 CPUs too), which the tests cover for
+correctness only. The AVX-512 radix-16 table (`intelRadix16Table512`) holds
+only 128 = 16·8, which ends in radix 8 and never folds.
 
 Against FFTW 3.3.10 (AVX2 + FMA build, same host, go 1.27.5, v0.55.7, six
 rounds alternating FFTW and go-fft in ABBA order, each side's best of 40
