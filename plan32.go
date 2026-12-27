@@ -152,8 +152,8 @@ func (p *Plan32) execute(dst, src []complex64, inverse bool) {
 		case fusedSFake:
 			// dst[n:] stays untouched, as on every route (go-fft/fft#217): the
 			// real kernels take fixed-size arrays of n points, the engines below
-			// write dst[:n] only. A bound on the whole of execute cost 1-2 % at
-			// n = 256..1024 on Zen 2 (PR measurement), so it is the fake's alone.
+			// write dst[:n] only, so no other route needs a bound and the
+			// contract holds without one on the whole of execute (go-fft/fft#221).
 			ok = fusedSFakeRun(dst[:p.n], src[:p.n])
 		}
 		if ok {

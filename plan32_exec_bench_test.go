@@ -6,8 +6,9 @@ import (
 )
 
 // BenchmarkPlan32Execute times a reused Plan32's FFT on slices of exactly n
-// points, the call whose prologue bounds dst and src to n (go-fft/fft#217):
-// a fused length where the CPU has the kernel, smooth lengths, a prime.
+// points, the call whose cost a bound on dst and src would add to
+// (go-fft/fft#217): a fused length where the CPU has the kernel, smooth
+// lengths, a prime.
 func BenchmarkPlan32Execute(b *testing.B) {
 	for _, n := range []int{16, 256, 1000, 1024, 1031} {
 		src := make([]complex64, n)
