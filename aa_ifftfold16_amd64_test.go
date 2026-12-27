@@ -17,6 +17,15 @@ func TestIFFTFoldRadix16(t *testing.T) {
 	// 2^e·5^b ends in radix 16 only past the prime-factor passes (comp2On,
 	// restored by needFold): 1,280 = 5·16·16, 5,120 = 5·8·8·16.
 	comp2On, compRadix16On = false, true
+	// The routes are filled at package init, so the "generic" lane keeps powers
+	// of two off Stockham and has no radix-16 table even once needFold forces
+	// the gates on: take the AMD AVX2 ones.
+	r16Table, pow2Max := radix16Table, pow2StockhamMax
+	t.Cleanup(func() { radix16Table, pow2StockhamMax = r16Table, pow2Max })
+	if amdAVX2Route() {
+		radix16Table = radix16TableAMD64(true, false, false)
+		pow2StockhamMax = pow2StockhamMaxAMD64(true, false)
+	}
 	type kind struct{ gap, odd bool }
 	seen := map[kind]bool{}
 	for _, n := range []int{80, 640, 1280, 5120, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768} {
