@@ -1,0 +1,9 @@
+module fftwbench
+
+go 1.27.1
+
+require (
+	github.com/go-fft/fft v0.55.7 // indirect
+	github.com/go-simd/floats v0.40.0 // indirect
+	golang.org/x/sys v0.49.0 // indirect
+)

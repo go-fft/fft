@@ -1,0 +1,30 @@
+# host: offload-ccdps-9, AMD EPYC 7702 (Zen 2), one core
+# go 1.27.5, github.com/go-fft/fft v0.55.7, FFTW 3.3.10 (--enable-sse2 --enable-avx --enable-avx2 --enable-fma)
+# command: offload test --host offload-ccdps-9 --go 1.27.5 --max-load 16 -v -run '^TestInterleave$' .
+# harness: scripts/ (interleave_test.go.txt, bwd1296.c); per side and round, the
+# best of three runs, each the best ns/op over 40 batches of at least 50 ms.
+=== RUN   TestInterleave
+round 0 n=1024 forward                  fftw   1852.2  go-fft   1929.7  ratio 1.0418
+round 0 n=1024 backward_unscaled        fftw   1841.0  go-fft   1970.3  ratio 1.0702
+round 0 n=1024 backward_plus_1/n_loop   fftw   2165.4  go-fft   1977.6  ratio 0.9133
+round 1 n=1024 forward                  fftw   1836.6  go-fft   1930.9  ratio 1.0513
+round 1 n=1024 backward_unscaled        fftw   1831.7  go-fft   1966.6  ratio 1.0736
+round 1 n=1024 backward_plus_1/n_loop   fftw   2214.9  go-fft   1971.8  ratio 0.8903
+round 2 n=1024 forward                  fftw   1827.2  go-fft   1926.3  ratio 1.0542
+round 2 n=1024 backward_unscaled        fftw   1826.7  go-fft   1964.0  ratio 1.0752
+round 2 n=1024 backward_plus_1/n_loop   fftw   2167.3  go-fft   1967.9  ratio 0.9080
+round 3 n=1024 forward                  fftw   1849.7  go-fft   1926.7  ratio 1.0416
+round 3 n=1024 backward_unscaled        fftw   1828.1  go-fft   1965.9  ratio 1.0754
+round 3 n=1024 backward_plus_1/n_loop   fftw   2167.0  go-fft   1972.9  ratio 0.9104
+round 4 n=1024 forward                  fftw   1810.2  go-fft   1932.5  ratio 1.0675
+round 4 n=1024 backward_unscaled        fftw   1815.8  go-fft   1971.3  ratio 1.0856
+round 4 n=1024 backward_plus_1/n_loop   fftw   2153.1  go-fft   1981.7  ratio 0.9204
+round 5 n=1024 forward                  fftw   1820.2  go-fft   1940.9  ratio 1.0663
+round 5 n=1024 backward_unscaled        fftw   1832.9  go-fft   1967.4  ratio 1.0734
+round 5 n=1024 backward_plus_1/n_loop   fftw   2180.3  go-fft   1975.2  ratio 0.9059
+SUMMARY n=1024 forward                  fftw   1831.9 ns  go-fft   1930.3 ns  ratio median 1.0528  min 1.0416  max 1.0675  (6 rounds)
+SUMMARY n=1024 backward_unscaled        fftw   1829.9 ns  go-fft   1967.0 ns  ratio median 1.0744  min 1.0702  max 1.0856  (6 rounds)
+SUMMARY n=1024 backward_plus_1/n_loop   fftw   2167.2 ns  go-fft   1974.1 ns  ratio median 0.9092  min 0.8903  max 0.9204  (6 rounds)
+--- PASS: TestInterleave (400.82s)
+PASS
+ok  	fftwbench	400.823s
