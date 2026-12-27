@@ -1176,5 +1176,22 @@ measure code layout and noise, not the fold. An independent interleaved
 re-run (5+5 runs, `--max-load 16`) gave IFFT 1,024 -6.39 % (p=0.000) and
 IFFT 2,048 +0.56 %, with the unscaled 2,048 control at +0.25 %. 5,120 folds
 but was not measured; neither were the new Intel folds (AVX2 2,048 as
-8·16·16, the AVX-512 radix-16 table), which the tests cover for correctness
-only.
+8·16·16, and the AVX-512 composite routes that end in radix 16 when
+`compRadix16On` is set), which the tests cover for correctness only. The
+AVX-512 radix-16 table (`intelRadix16Table512`) holds only 128 = 16·8, which
+ends in radix 8 and never folds.
+
+Against FFTW 3.3.10 (AVX2 + FMA build, same host, go 1.27.5, v0.55.7, six
+rounds alternating FFTW and go-fft in ABBA order, each side's best of 40
+batches of at least 50 ms; harness `go-fft-fftw-bench`, `TestInterleave`), at
+1,024 points, go-fft ÷ FFTW, median over rounds:
+
+| operation | FFTW | go-fft | ratio | before this change |
+|---|--:|--:|--:|--:|
+| inverse with 1/n (FFTW: unscaled + a 1/n loop) | 2,167 ns | 1,974 ns | 0.909 (0.890–0.920) | 0.990 |
+| forward | 1,832 ns | 1,930 ns | 1.053 (1.042–1.068) | 1.057 |
+| inverse, unscaled | 1,830 ns | 1,967 ns | 1.074 (1.070–1.086) | 1.073 |
+
+The scaled inverse now costs what the unscaled one does (1,974 against
+1,967 ns). The forward and unscaled transforms are still 5 % and 7 % slower
+than FFTW on Zen 2: that gap is open.
