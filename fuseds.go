@@ -11,6 +11,8 @@ import "github.com/go-fft/fft/internal/kernels"
 const fusedSFake = -1
 
 // fusedSFakeRun is the fake kernel: it copies src to dst and reports it ran.
+// execute hands it slices of exactly n points, as the real kernels take arrays
+// of exactly n.
 func fusedSFakeRun(dst, src []complex64) bool {
 	copy(dst, src)
 	return true

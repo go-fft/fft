@@ -150,7 +150,11 @@ func (p *Plan32) execute(dst, src []complex64, inverse bool) {
 		case 8192:
 			ok = fusedS8192Run(dst, src, inverse)
 		case fusedSFake:
-			ok = fusedSFakeRun(dst, src)
+			// dst[n:] stays untouched, as on every route (go-fft/fft#217): the
+			// real kernels take fixed-size arrays of n points, the engines below
+			// write dst[:n] only, so no other route needs a bound and the
+			// contract holds without one on the whole of execute (go-fft/fft#221).
+			ok = fusedSFakeRun(dst[:p.n], src[:p.n])
 		}
 		if ok {
 			return
