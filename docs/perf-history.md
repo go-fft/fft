@@ -1169,3 +1169,12 @@ head.txt`):
 
 The unfolded controls (FFT and unscaled inverse, same sizes) move between
 -0.62 % and +0.75 %. FFTW was not re-measured in this run.
+
+On AMD AVX2 only 1,024 (8·8·16) and 5,120 (5·8·8·16) fold among these routes:
+2,048 is 8·8·8·4 and 4,096 does not end in radix 16 either, so their rows
+measure code layout and noise, not the fold. An independent interleaved
+re-run (5+5 runs, `--max-load 16`) gave IFFT 1,024 -6.39 % (p=0.000) and
+IFFT 2,048 +0.56 %, with the unscaled 2,048 control at +0.25 %. 5,120 folds
+but was not measured; neither were the new Intel folds (AVX2 2,048 as
+8·16·16, the AVX-512 radix-16 table), which the tests cover for correctness
+only.

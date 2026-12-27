@@ -14,8 +14,9 @@ import (
 func TestIFFTFoldRadix16(t *testing.T) {
 	isolatePlans(t)
 	needFold(t)
-	// 2^e·5^b ends in radix 16 only past the prime-factor passes (comp2On,
-	// restored by needFold): 1,280 = 5·16·16, 5,120 = 5·8·8·16.
+	// 1,280 = 5·16·16 ends in radix 16 only with the prime-factor passes
+	// (comp2On, restored by needFold) off; 5,120 = 5·8·8·16 already does on
+	// its production route, and is kept here with the same settings.
 	comp2On, compRadix16On = false, true
 	// The routes are filled at package init, so the "generic" lane keeps powers
 	// of two off Stockham and has no radix-16 table even once needFold forces
