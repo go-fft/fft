@@ -384,21 +384,8 @@ func (p *skPlan) run(dst, src, buf []complex128, inverse bool) {
 		p.cascadeRun(dst, src, buf, inverse)
 		return
 	}
-	n, s := p.n, len(p.stages)
-	gap := takesGap(n)
-	scr := buf[:n]
-	if gap {
-		scr = offTheSets(buf, dst, n)
-	}
-	in, even := src, dst // even: where the passes with s-1-k even write
-	if s%2 == 1 && &dst[0] == &src[0] {
-		if gap {
-			copy(scr, src)
-			in = scr
-		} else {
-			even = buf[n : 2*n]
-		}
-	}
+	s := len(p.stages)
+	in, even, scr := p.buffers(dst, src, buf)
 	for k := range p.stages {
 		out := scr
 		if k == s-1 {
@@ -409,6 +396,28 @@ func (p *skPlan) run(dst, src, buf []complex128, inverse bool) {
 		p.stages[k].pass(out, in, inverse)
 		in = out
 	}
+}
+
+// buffers chooses run's buffers from the scratch buffer buf: in is what pass 0
+// reads, even is where the passes with s-1-k even write (the last one writes
+// dst), scr is where the others write.
+func (p *skPlan) buffers(dst, src, buf []complex128) (in, even, scr []complex128) {
+	n, s := p.n, len(p.stages)
+	gap := takesGap(n)
+	scr = buf[:n]
+	if gap {
+		scr = offTheSets(buf, dst, n)
+	}
+	in, even = src, dst
+	if s%2 == 1 && &dst[0] == &src[0] {
+		if gap {
+			copy(scr, src)
+			in = scr
+		} else {
+			even = buf[n : 2*n]
+		}
+	}
+	return in, even, scr
 }
 
 // Every pass writes its r output streams n/r points apart, and the first pass

@@ -24,10 +24,10 @@ var ifftFolds atomic.Int64
 // 6.5 to 7.2 % on IFFT 1,296 and 2,592, AMD EPYC 7702).
 //
 // The default and the FMA plan both fold: scaleComplexA is floats.Scale for
-// each, and the radix-12 final kernel has no FMA twin (StockhamLastScaledOK), so
-// both run the same kernel. Exact plans (scaleComplex, a different product) and
-// NoFMA plans keep the separate pass. Other platforms have no scaled kernel
-// (ifftfold_other.go).
+// each, and the scaled kernel is the twin, fused or not, of the one the stage
+// runs (kernels.StockhamLastScaled). Exact plans (scaleComplex, a different
+// product) and NoFMA plans keep the separate pass. Other platforms have no
+// scaled kernel (ifftfold_other.go).
 func (p *Plan) ifftFolded(dst, src []complex128) bool {
 	if (p.ar != arithFMA && p.ar != arithDefault) || p.sk == nil || p.n <= 1 {
 		return false
@@ -43,8 +43,8 @@ func (p *Plan) ifftFolded(dst, src []complex128) bool {
 }
 
 // foldable reports whether the plan's final pass has a scaled kernel here: a
-// single radix-12 final pass that runs the stages in order (no frame kernel, no
-// cascade, no split layout).
+// radix-12 or radix-16 final pass that runs the stages in order (no frame
+// kernel, no cascade, no split layout).
 func (p *skPlan) foldable() bool {
 	s := len(p.stages)
 	if s == 0 || p.zn != nil || p.cascT > 0 {
@@ -54,24 +54,17 @@ func (p *skPlan) foldable() bool {
 	return last.ido == 1 && last.split == 0 && kernels.StockhamLastScaledOK(last.r)
 }
 
-// runFolded is run (and the loop of transform) with the final pass replaced by
-// its scaled kernel: pass k writes dst when s-1-k is even, so the last pass
-// lands in dst, and an odd pass count over an aliased dst goes through the
-// scratch buffer's second half, as run does. A plan that is foldable ends in
-// radix 12, so n is a multiple of 3 and never a power of two: the gap scratch
-// (takesGap) is never in play here.
+// runFolded is run with the final pass replaced by its scaled kernel. The
+// buffers are run's own (buffers), so the gap scratch of a power of two
+// (takesGap) and the copy of an aliased src are the same as the unfolded
+// transform's.
 func (p *skPlan) runFolded(dst, src []complex128, scale float64) bool {
 	if !p.foldable() {
 		return false
 	}
 	bp := p.scratch.Get().(*[]complex128)
-	buf := *bp
-	n, s := p.n, len(p.stages)
-	scr := buf[:n]
-	in, even := src, dst
-	if s%2 == 1 && &dst[0] == &src[0] {
-		even = buf[n : 2*n]
-	}
+	s := len(p.stages)
+	in, even, scr := p.buffers(dst, src, *bp)
 	for k := range s - 1 {
 		out := scr
 		if (s-1-k)%2 == 0 {
@@ -81,7 +74,7 @@ func (p *skPlan) runFolded(dst, src []complex128, scale float64) bool {
 		in = out
 	}
 	last := &p.stages[s-1]
-	kernels.StockhamLastScaled(last.r, last.l1, in, dst, true, scale)
+	kernels.StockhamLastScaled(last.r, last.l1, in, dst, true, last.fma, scale)
 	p.scratch.Put(bp)
 	return true
 }
