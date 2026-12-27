@@ -1,0 +1,194 @@
+package fftwbench
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-fft/fft"
+)
+
+// buildFFTW downloads, verifies and builds FFTW 3.3.10, then links csrc/bwd1296.c.
+func buildFFTW(t *testing.T) string {
+	t.Helper()
+	const want = "56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467"
+	wd, _ := os.Getwd()
+	work := t.TempDir()
+	tgz := filepath.Join(work, "fftw-3.3.10.tar.gz")
+	resp, err := http.Get("https://www.fftw.org/fftw-3.3.10.tar.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	f, err := os.Create(tgz)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(f, h), resp.Body); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if got := fmt.Sprintf("%x", h.Sum(nil)); got != want {
+		t.Fatalf("fftw tarball sha256 %s, want %s", got, want)
+	}
+	sh(t, work, "tar", "xzf", tgz)
+	src := filepath.Join(work, "fftw-3.3.10")
+	prefix := filepath.Join(work, "inst")
+	sh(t, src, "./configure", "--prefix="+prefix, "--enable-sse2", "--enable-avx", "--enable-avx2", "--enable-fma", "--disable-fortran")
+	sh(t, src, "make", "-j8")
+	sh(t, src, "make", "install")
+	bin := filepath.Join(work, "bwd")
+	sh(t, wd, "cc", "-O3", "-I"+prefix+"/include", filepath.Join(wd, "csrc", "bwd1296.c"), prefix+"/lib/libfftw3.a", "-lm", "-o", bin)
+	return bin
+}
+
+// best mirrors bwd1296.c: the best ns/op over 40 batches of at least 50 ms.
+func best(once func()) float64 {
+	b := 1e30
+	for r := 0; r < 40; r++ {
+		it := 0
+		t0 := time.Now()
+		var dt time.Duration
+		for {
+			for k := 0; k < 64; k++ {
+				once()
+			}
+			it += 64
+			dt = time.Since(t0)
+			if dt >= 50*time.Millisecond {
+				break
+			}
+		}
+		if ns := float64(dt.Nanoseconds()) / float64(it); ns < b {
+			b = ns
+		}
+	}
+	return b
+}
+
+func goFFT(n int) map[string]float64 {
+	p := fft.NewPlan(n)
+	src := make([]complex128, n)
+	for i := range src {
+		src[i] = complex(float64((i*7+1)%13)*0.1, float64((i*3+2)%11)*0.1)
+	}
+	dst := make([]complex128, n)
+	ops := map[string]func(){
+		"forward":                func() { p.FFT(dst, src) },
+		"backward_unscaled":      func() { p.IFFTNorm(dst, src, fft.NormForward) },
+		"backward_plus_1/n_loop": func() { p.IFFT(dst, src) },
+	}
+	res := map[string]float64{}
+	for _, name := range []string{"forward", "backward_unscaled", "backward_plus_1/n_loop"} {
+		m := 1e30
+		for k := 0; k < 3; k++ {
+			if v := best(ops[name]); v < m {
+				m = v
+			}
+		}
+		res[name] = m
+	}
+	return res
+}
+
+// parseFFTW keeps, for each operation, the best of the three printed bests.
+func parseFFTW(t *testing.T, out []byte) map[string]float64 {
+	t.Helper()
+	res := map[string]float64{}
+	sc := bufio.NewScanner(bytes.NewReader(out))
+	for sc.Scan() {
+		name, rest, ok := strings.Cut(sc.Text(), " n=")
+		if !ok {
+			continue
+		}
+		_, nums, ok := strings.Cut(rest, "ns/op: ")
+		if !ok {
+			t.Fatalf("unparsed line %q", sc.Text())
+		}
+		m := 1e30
+		for _, s := range strings.Fields(nums) {
+			v, err := strconv.ParseFloat(s, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if v < m {
+				m = v
+			}
+		}
+		res[name] = m
+	}
+	if len(res) != 3 {
+		t.Fatalf("parsed %d operations from FFTW output:\n%s", len(res), out)
+	}
+	return res
+}
+
+func median(v []float64) float64 {
+	s := append([]float64(nil), v...)
+	sort.Float64s(s)
+	if len(s)%2 == 1 {
+		return s[len(s)/2]
+	}
+	return (s[len(s)/2-1] + s[len(s)/2]) / 2
+}
+
+// TestInterleave runs FFTW and go-fft alternately (ABBA order) at FFTW_INTERLEAVE_N
+// (default 1024) and reports, per operation, the median over rounds of each
+// side's best and of the per-round ratio go-fft/FFTW.
+func TestInterleave(t *testing.T) {
+	n := 1024
+	if s := os.Getenv("FFTW_INTERLEAVE_N"); s != "" {
+		v, err := strconv.Atoi(s)
+		if err != nil || v < 2 || v > 1<<20 {
+			t.Fatalf("FFTW_INTERLEAVE_N=%q: want an integer in [2, 1048576]", s)
+		}
+		n = v
+	}
+	bin := buildFFTW(t)
+	const rounds = 6
+	ops := []string{"forward", "backward_unscaled", "backward_plus_1/n_loop"}
+	fw := map[string][]float64{}
+	gf := map[string][]float64{}
+	ratio := map[string][]float64{}
+	runFFTW := func() map[string]float64 {
+		out, err := exec.Command(bin, strconv.Itoa(n)).CombinedOutput()
+		if err != nil {
+			t.Fatal(err, string(out))
+		}
+		return parseFFTW(t, out)
+	}
+	for r := 0; r < rounds; r++ {
+		var a, b map[string]float64
+		if r%2 == 0 {
+			a = runFFTW()
+			b = goFFT(n)
+		} else {
+			b = goFFT(n)
+			a = runFFTW()
+		}
+		for _, op := range ops {
+			fw[op] = append(fw[op], a[op])
+			gf[op] = append(gf[op], b[op])
+			ratio[op] = append(ratio[op], b[op]/a[op])
+			fmt.Printf("round %d n=%d %-24s fftw %8.1f  go-fft %8.1f  ratio %.4f\n", r, n, op, a[op], b[op], b[op]/a[op])
+		}
+	}
+	for _, op := range ops {
+		rs := append([]float64(nil), ratio[op]...)
+		sort.Float64s(rs)
+		fmt.Printf("SUMMARY n=%d %-24s fftw %8.1f ns  go-fft %8.1f ns  ratio median %.4f  min %.4f  max %.4f  (%d rounds)\n",
+			n, op, median(fw[op]), median(gf[op]), median(ratio[op]), rs[0], rs[len(rs)-1], rounds)
+	}
+}

@@ -1182,8 +1182,9 @@ correctness only. The AVX-512 radix-16 table (`intelRadix16Table512`) holds
 only 128 = 16·8, which ends in radix 8 and never folds.
 
 Against FFTW 3.3.10 (AVX2 + FMA build, same host, go 1.27.5, v0.55.7, six
-rounds alternating FFTW and go-fft in ABBA order, each side's best of 40
-batches of at least 50 ms; harness `go-fft-fftw-bench`, `TestInterleave`), at
+rounds alternating FFTW and go-fft in ABBA order; per side and round, the best
+of three runs, each the best ns/op over 40 batches of at least 50 ms; log and
+harness in `benchmarks/results/amd64-zen2-ifft-fold-20261227-v0.55.7/`), at
 1,024 points, go-fft ÷ FFTW, median over rounds:
 
 | operation | FFTW | go-fft | ratio | before this change |

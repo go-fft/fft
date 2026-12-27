@@ -1,0 +1,63 @@
+package fftwbench
+
+import (
+	"crypto/sha256"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+)
+
+func sh(t *testing.T, dir, name string, args ...string) {
+	t.Helper()
+	cmd := exec.Command(name, args...)
+	cmd.Dir = dir
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s %v: %v\n%s", name, args, err, tail(out))
+	}
+}
+
+func tail(b []byte) string {
+	if len(b) > 3000 {
+		b = b[len(b)-3000:]
+	}
+	return string(b)
+}
+
+func TestFFTWBackward(t *testing.T) {
+	wd, _ := os.Getwd()
+	work := t.TempDir()
+	tgz := filepath.Join(work, "fftw-3.3.10.tar.gz")
+	resp, err := http.Get("https://www.fftw.org/fftw-3.3.10.tar.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	f, _ := os.Create(tgz)
+	h := sha256.New()
+	if _, err := io.Copy(io.MultiWriter(f, h), resp.Body); err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	t.Logf("status=%s sha256=%x", resp.Status, h.Sum(nil))
+	sh(t, work, "tar", "xzf", tgz)
+	src := filepath.Join(work, "fftw-3.3.10")
+	prefix := filepath.Join(work, "inst")
+	sh(t, src, "./configure", "--prefix="+prefix, "--enable-sse2", "--enable-avx", "--enable-avx2", "--enable-fma", "--disable-fortran")
+	sh(t, src, "make", "-j1")
+	sh(t, src, "make", "install")
+	bin := filepath.Join(work, "bwd")
+	sh(t, wd, "cc", "-O3", "-I"+prefix+"/include", filepath.Join(wd, "csrc", "bwd1296.c"), prefix+"/lib/libfftw3.a", "-lm", "-o", bin)
+	for _, n := range []string{"1296", "1296", "1024"} {
+		out, err := exec.Command(bin, n).CombinedOutput()
+		if err != nil {
+			t.Fatal(err, string(out))
+		}
+		fmt.Print(string(out))
+		t.Logf("%s", out)
+	}
+}
